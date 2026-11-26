@@ -8,7 +8,9 @@ const campos = [
   ['cpf_cnpj', 'CPF / CNPJ', 'text', 20],
   ['email', 'E-mail', 'email', 100],
   ['telefone', 'Telefone', 'tel', 20],
-  ['data_evento', 'Data e horário do evento', 'datetime-local'],
+  ['data_evento', 'Início do evento', 'datetime-local'],
+  ['data_fim_evento', 'Término do evento', 'datetime-local'],
+  ['ponto_referencia', 'Ponto de referência', 'text', 255],
   ['local_evento', 'Local e vias da interdição', 'text', 255],
 ];
 
@@ -21,9 +23,13 @@ function Formulario({ onClose, onSaved }) {
     event.preventDefault();
     if (salvando) return;
     const dados = new FormData(event.currentTarget);
-    const arquivo = dados.get('arquivo');
-    if (arquivo.size > 10 * 1024 * 1024) {
-      setErro('O requerimento deve ter no máximo 10 MB.');
+    const arquivos = dados.getAll('arquivo');
+    if (arquivos.length > 6 || arquivos.some((arquivo) => arquivo.size > 10 * 1024 * 1024)) {
+      setErro('Selecione até 6 arquivos de até 10 MB cada.');
+      return;
+    }
+    if (dados.get('data_fim_evento') < dados.get('data_evento')) {
+      setErro('O término não pode ser anterior ao início.');
       return;
     }
     setSalvando(true);
@@ -59,12 +65,12 @@ function Formulario({ onClose, onSaved }) {
           <fieldset disabled={salvando} className="novo-evento-campos">
             <div className="evento-modal-grid">
               {campos.map(([nome, label, tipo, limite], index) => <div className="eventos-field" key={nome}>
-                <label htmlFor={`novo-${nome}`}>{label} *</label>
-                <input ref={index === 0 ? primeiroCampo : undefined} id={`novo-${nome}`} name={nome} type={tipo} maxLength={limite} required />
+                <label htmlFor={`novo-${nome}`}>{label}{nome !== 'ponto_referencia' && ' *'}</label>
+                <input ref={index === 0 ? primeiroCampo : undefined} id={`novo-${nome}`} name={nome} type={tipo} maxLength={limite} required={nome !== 'ponto_referencia'} />
               </div>)}
             </div>
             <div className="eventos-field"><label htmlFor="novo-descricao">Descrição</label><textarea id="novo-descricao" name="descricao" rows={3} maxLength={2000} /></div>
-            <div className="eventos-field"><label htmlFor="novo-arquivo">Requerimento assinado *</label><input id="novo-arquivo" name="arquivo" type="file" accept=".pdf,.png,.jpg,.jpeg" required /><small>PDF, PNG ou JPEG de até 10 MB.</small></div>
+            <div className="eventos-field"><label htmlFor="novo-arquivo">Requerimento assinado e anexos *</label><input id="novo-arquivo" name="arquivo" type="file" multiple accept=".pdf,.png,.jpg,.jpeg" required /><small>Selecione até 6 arquivos PDF, PNG ou JPEG de até 10 MB cada, incluindo o requerimento assinado.</small></div>
           </fieldset>
         </div>
         <footer className="evento-modal-footer">

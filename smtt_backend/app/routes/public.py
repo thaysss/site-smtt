@@ -24,7 +24,8 @@ import random
 from datetime import datetime
 import uuid
 from app.utils.timezone import get_brasilia_time
-from app.utils.uploads import save_upload
+from app.utils.uploads import save_upload, delete_upload
+from app.utils.eventos import validar_periodo, validar_documentos
 from app.services.email import enviar_protocolo
 from werkzeug.utils import secure_filename
 
@@ -194,46 +195,40 @@ def enviar_solicitacao_evento():
     if erro_limite:
         return erro_limite
 
-    arquivo = request.files.get('arquivo')
-    if not arquivo or arquivo.filename == '':
-        return jsonify({"erro": "O formulário de requerimento assinado é obrigatório."}), 400
-
-    if not allowed_file(arquivo):
-        return jsonify({"erro": "Tipo de arquivo não permitido. Apenas arquivos PDF, PNG, JPG e JPEG são suportados."}), 400
-
-    # Gera um número de protocolo único (Ex: EVE202606114819)
-    numero_protocolo = f"EVE{get_brasilia_time().strftime('%Y%m%d')}{random.randint(1000,9999)}"
-
-    # Salva o arquivo enviado
-
-    ext = arquivo.filename.rsplit('.', 1)[1].lower() if '.' in arquivo.filename else 'pdf'
-    nome_seguro = secure_filename(f"evento_{numero_protocolo}_{uuid.uuid4().hex}.{ext}")
-    caminho_salvo = save_upload(arquivo, f"eventos/{nome_seguro}")
-
-    # Cria o protocolo geral (sem cidadao_id vinculando uma conta)
-    novo_protocolo = Protocolo(
-        numero_protocolo=numero_protocolo,
-        cidadao_id=None,
-        tipo_servico='Solicitação de Evento',
-        status='Em Análise'
-    )
-    db.session.add(novo_protocolo)
-    db.session.flush() # Sincroniza para obter id
-
-    # Cria a solicitação do evento
-    nova_solicitacao = SolicitacaoEvento(
-        protocolo_id=novo_protocolo.id,
-        nome_solicitante=nome,
-        cpf_cnpj=cpf_cnpj,
-        email=email,
-        telefone=telefone,
-        data_evento=data_evento,
-        local_evento=local_evento,
-        descricao=descricao,
-        caminho_arquivo=caminho_salvo
-    )
-    db.session.add(nova_solicitacao)
-    db.session.commit()
+    ponto_referencia = request.form.get('ponto_referencia', '').strip()
+    if len(ponto_referencia) > 255:
+        return jsonify(erro='O ponto de referência deve ter até 255 caracteres.'), 400
+    arquivos = request.files.getlist('arquivo')
+    try:
+        data_evento, data_fim_evento = validar_periodo(data_evento, request.form.get('data_fim_evento'))
+        validar_documentos(arquivos)
+    except ValueError as exc:
+        return jsonify(erro=str(exc)), 400
+    numero_protocolo = f"EVE{get_brasilia_time().strftime('%Y%m%d')}{uuid.uuid4().hex[:9].upper()}"
+    caminhos = []
+    try:
+        anexos = []
+        for arquivo in arquivos:
+            ext = os.path.splitext(secure_filename(arquivo.filename))[1].lower()
+            caminho = save_upload(arquivo, f"eventos/evento_{numero_protocolo}_{uuid.uuid4().hex}{ext}")
+            caminhos.append(caminho)
+            anexos.append({'caminho_arquivo': caminho, 'nome_original': arquivo.filename[:150]})
+        novo_protocolo = Protocolo(numero_protocolo=numero_protocolo, cidadao_id=None,
+                                  tipo_servico='Solicitação de Evento', status='Em Análise')
+        db.session.add(novo_protocolo)
+        db.session.flush()
+        nova_solicitacao = SolicitacaoEvento(
+            protocolo_id=novo_protocolo.id, nome_solicitante=nome, cpf_cnpj=cpf_cnpj,
+            email=email, telefone=telefone, data_evento=data_evento, data_fim_evento=data_fim_evento,
+            ponto_referencia=ponto_referencia or None, local_evento=local_evento, descricao=descricao,
+            caminho_arquivo=caminhos[0], anexos_evento=anexos[1:])
+        db.session.add(nova_solicitacao)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        for caminho in caminhos:
+            delete_upload(caminho)
+        return jsonify(erro='Não foi possível cadastrar o evento. Tente novamente.'), 500
     enviar_protocolo(email, nome, numero_protocolo, 'Solicitação de Evento')
 
     return jsonify({

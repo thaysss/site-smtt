@@ -11,6 +11,7 @@ from datetime import datetime
 from app.utils.timezone import get_brasilia_time
 from app.services.email import enviar_resposta_ouvidoria, enviar_resposta_evento
 from app.utils.uploads import delete_upload, save_upload, validate_upload
+from app.utils.eventos import validar_periodo, validar_documentos
 import random
 from sqlalchemy.orm import joinedload, selectinload
 
@@ -61,6 +62,9 @@ def verificar_se_eh_admin():
 @admin_bp.route('/infracoes', methods=['POST'])
 def registrar_infracao():
     dados = request.get_json()
+    referencia = dados.get('ponto_referencia')
+    if referencia is not None and (not isinstance(referencia, str) or len(referencia) > 255):
+        return jsonify(erro='O ponto de referência deve ter até 255 caracteres.'), 400
     if dados.get('fase_atual', 'Autuação') not in FASES_INFRACAO:
         return jsonify({"erro": "Fase da multa inválida."}), 400
     placa = dados.get('placa', '').upper()
@@ -137,6 +141,7 @@ def registrar_infracao():
         veiculo_id=veiculo.id, 
         data_hora_infracao=data_hora_infracao,
         local_cometimento=dados.get('local_cometimento', 'Local não informado'),
+        ponto_referencia=dados.get('ponto_referencia') or None,
         valor_final=dados.get('valor_final', 0.00),
         codigo_infracao=codigo_ctb,
         data_vencimento_defesa=data_vencimento,
@@ -501,10 +506,10 @@ def listar_eventos_admin():
 @admin_bp.route('/eventos', methods=['POST'])
 def criar_evento_admin():
     limites = {'nome_solicitante': 150, 'cpf_cnpj': 20, 'email': 100,
-               'telefone': 20, 'data_evento': 50, 'local_evento': 255, 'descricao': 2000}
+               'telefone': 20, 'data_evento': 50, 'data_fim_evento': 50, 'ponto_referencia': 255, 'local_evento': 255, 'descricao': 2000}
     dados = {campo: request.form.get(campo, '').strip() for campo in limites}
     for campo, limite in limites.items():
-        if (campo != 'descricao' and not dados[campo]) or len(dados[campo]) > limite:
+        if (campo not in ('descricao', 'data_fim_evento', 'ponto_referencia') and not dados[campo]) or len(dados[campo]) > limite:
             return jsonify(erro=f'Preencha corretamente o campo {campo.replace("_", " ") }.'), 400
     documento = ''.join(c for c in dados['cpf_cnpj'] if c.isdigit())
     if len(documento) not in (11, 14):
@@ -512,30 +517,30 @@ def criar_evento_admin():
     dados['cpf_cnpj'] = documento
     if '@' not in dados['email'] or '.' not in dados['email'].rsplit('@', 1)[-1]:
         return jsonify(erro='Informe um e-mail válido.'), 400
+    arquivos = request.files.getlist('arquivo')
     try:
-        data = datetime.fromisoformat(dados['data_evento'])
-        if data.tzinfo is not None or 'T' not in dados['data_evento']:
-            raise ValueError()
-        dados['data_evento'] = data.isoformat(timespec='minutes')
-    except ValueError:
-        return jsonify(erro='Informe uma data e horário válidos para o evento.'), 400
-    arquivo = request.files.get('arquivo')
-    if not validate_upload(arquivo):
-        return jsonify(erro='Anexe um requerimento PDF, PNG ou JPEG válido de até 10 MB.'), 400
-    caminho = None
+        dados['data_evento'], dados['data_fim_evento'] = validar_periodo(dados['data_evento'], dados['data_fim_evento'])
+        validar_documentos(arquivos)
+    except ValueError as exc:
+        return jsonify(erro=str(exc)), 400
+    caminhos = []
     try:
         numero = f"EVE{get_brasilia_time().strftime('%Y%m%d')}{uuid.uuid4().hex[:9].upper()}"
         protocolo = Protocolo(numero_protocolo=numero, tipo_servico='Solicitação de Evento', status='Em Análise')
         db.session.add(protocolo)
         db.session.flush()
-        extensao = os.path.splitext(secure_filename(arquivo.filename))[1].lower()
-        caminho = save_upload(arquivo, f'eventos/evento_{numero}_{uuid.uuid4().hex}{extensao}')
-        evento = SolicitacaoEvento(protocolo_id=protocolo.id, caminho_arquivo=caminho, **dados)
+        anexos = []
+        for arquivo in arquivos:
+            extensao = os.path.splitext(secure_filename(arquivo.filename))[1].lower()
+            caminho = save_upload(arquivo, f'eventos/evento_{numero}_{uuid.uuid4().hex}{extensao}')
+            caminhos.append(caminho)
+            anexos.append({'caminho_arquivo': caminho, 'nome_original': arquivo.filename[:150]})
+        evento = SolicitacaoEvento(protocolo_id=protocolo.id, caminho_arquivo=caminhos[0], anexos_evento=anexos[1:], **dados)
         db.session.add(evento)
         db.session.commit()
     except Exception:
         db.session.rollback()
-        if caminho:
+        for caminho in caminhos:
             delete_upload(caminho)
         return jsonify(erro='Não foi possível cadastrar o evento. Tente novamente.'), 500
     return jsonify(mensagem='Evento cadastrado com sucesso.', protocolo=numero, registro=evento.to_dict()), 201

@@ -167,3 +167,78 @@ class TestAdminEventos(unittest.TestCase):
         resposta = self.client.post('/api/admin/eventos', data=self.dados(), headers=self.headers('supervisor'))
         self.assertEqual(resposta.status_code, 500)
         self.assertEqual(Protocolo.query.count(), 0)
+
+    def test_periodo_referencia_e_multiplos_documentos_nos_dois_cadastros(self):
+        for publico in (False, True):
+            with self.subTest(publico=publico), patch('app.routes.public.enviar_protocolo'), patch(
+                'app.routes.public.save_upload' if publico else 'app.routes.admin.save_upload',
+                side_effect=['/static/uploads/eventos/primeiro.pdf', '/static/uploads/eventos/segundo.pdf'],
+            ):
+                dados = self.dados()
+                if publico:
+                    dados['nome'] = dados.pop('nome_solicitante')
+                    dados['cpf_cnpj'] = '12345678901'
+                dados.update(data_fim_evento='2026-11-12T19:00', ponto_referencia='Em frente à escola')
+                dados['arquivo'] = [(BytesIO(b'%PDF-1.4\nexample'), 'requerimento.pdf'),
+                                    (BytesIO(b'%PDF-1.4\nexample'), 'mapa.pdf')]
+                resposta = self.client.post('/api/public/solicitacao-evento' if publico else '/api/admin/eventos',
+                    data=dados, headers={} if publico else self.headers('supervisor'))
+                self.assertEqual(resposta.status_code, 201, resposta.get_json())
+                registro = SolicitacaoEvento.query.order_by(SolicitacaoEvento.id.desc()).first()
+                self.assertEqual(registro.data_fim_evento, '2026-11-12T19:00')
+                self.assertEqual(registro.ponto_referencia, 'Em frente à escola')
+                self.assertEqual(registro.anexos_evento[0]['nome_original'], 'mapa.pdf')
+                self.assertEqual(registro.caminho_arquivo, '/static/uploads/eventos/primeiro.pdf')
+
+    def test_rejeita_periodo_invertido_e_segundo_documento_invalido(self):
+        for publico in (False, True):
+            for caso in ('periodo', 'documento', 'quantidade'):
+                with self.subTest(publico=publico, caso=caso), patch(
+                    'app.routes.public.save_upload' if publico else 'app.routes.admin.save_upload'
+                ) as upload:
+                    dados = self.dados()
+                    if publico:
+                        dados['nome'] = dados.pop('nome_solicitante')
+                        dados['cpf_cnpj'] = '12345678901'
+                    dados['data_fim_evento'] = '2026-11-09T14:30' if caso == 'periodo' else '2026-11-12T19:00'
+                    if caso == 'documento':
+                        dados['arquivo'] = [dados['arquivo'], (BytesIO(b'invalido'), 'mapa.pdf')]
+                    if caso == 'quantidade':
+                        dados['arquivo'] = [(BytesIO(b'%PDF-1.4\nexample'), f'{i}.pdf') for i in range(7)]
+                    resposta = self.client.post('/api/public/solicitacao-evento' if publico else '/api/admin/eventos',
+                        data=dados, headers={} if publico else self.headers('supervisor'))
+                    self.assertEqual(resposta.status_code, 400, resposta.get_json())
+                    upload.assert_not_called()
+        self.assertEqual(Protocolo.query.count(), 0)
+
+    @patch('app.routes.admin.save_upload', side_effect=['/static/uploads/eventos/um.pdf', '/static/uploads/eventos/dois.pdf'])
+    def test_edicao_preserva_periodo_e_permite_remover_documento_complementar(self, upload):
+        dados = self.dados()
+        dados['data_fim_evento'] = '2026-11-12T19:00'
+        dados['arquivo'] = [dados['arquivo'], (BytesIO(b'%PDF-1.4\nexample'), 'mapa.pdf')]
+        criado = self.client.post('/api/admin/eventos', data=dados, headers=self.headers('administrador'))
+        registro = criado.get_json()['registro']
+        url = f"/api/admin/registros/eventos/{registro['id']}"
+        invalido = self.client.put(url, json={'data_fim_evento': '2026-11-09T10:00'}, headers=self.headers('administrador'))
+        self.assertEqual(invalido.status_code, 400)
+        removido = self.client.put(url, json={'ponto_referencia': 'Escola', '_remover_anexos': ['documento_evento_0']}, headers=self.headers('administrador'))
+        self.assertEqual(removido.status_code, 200, removido.get_json())
+        evento = db.session.get(SolicitacaoEvento, registro['id'])
+        self.assertEqual(evento.data_fim_evento, '2026-11-12T19:00')
+        self.assertEqual(evento.anexos_evento, [])
+        self.assertEqual(evento.caminho_arquivo, '/static/uploads/eventos/um.pdf')
+
+    def test_falha_no_segundo_upload_remove_primeiro_e_desfaz_cadastro(self):
+        for publico in (False, True):
+            modulo = 'app.routes.public' if publico else 'app.routes.admin'
+            with self.subTest(publico=publico), patch(f'{modulo}.save_upload', side_effect=['/static/uploads/eventos/um.pdf', RuntimeError('storage unavailable')]), patch(f'{modulo}.delete_upload') as excluir:
+                dados = self.dados()
+                if publico:
+                    dados['nome'] = dados.pop('nome_solicitante')
+                    dados['cpf_cnpj'] = '12345678901'
+                dados['arquivo'] = [dados['arquivo'], (BytesIO(b'%PDF-1.4\nexample'), 'mapa.pdf')]
+                resposta = self.client.post('/api/public/solicitacao-evento' if publico else '/api/admin/eventos', data=dados, headers={} if publico else self.headers('administrador'))
+                self.assertEqual(resposta.status_code, 500)
+                excluir.assert_called_once_with('/static/uploads/eventos/um.pdf')
+                self.assertEqual(Protocolo.query.count(), 0)
+                self.assertEqual(SolicitacaoEvento.query.count(), 0)

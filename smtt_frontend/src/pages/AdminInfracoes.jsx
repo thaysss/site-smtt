@@ -55,6 +55,7 @@ function AdminInfracoes() {
   const [placa, setPlaca] = useState('');
   const [dataHora, setDataHora] = useState('');
   const [local, setLocal] = useState('');
+  const [pontoReferencia, setPontoReferencia] = useState('');
   const [valor, setValor] = useState('0.00');
 
   const [codigoInfracao, setCodigoInfracao] = useState('');
@@ -402,6 +403,7 @@ function AdminInfracoes() {
         uf: uf,
         data_hora_infracao: dataFormatada,
         local_cometimento: local,
+        ponto_referencia: pontoReferencia,
         valor_final: parseFloat(valor),
         codigo_infracao: codigoInfracao,
         descricao_infracao: descricaoInfracao,
@@ -672,6 +674,10 @@ function AdminInfracoes() {
                       className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all text-sm"
                     />
                   </div>
+                </div>
+                <div>
+                  <label htmlFor="referencia-infracao" className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-2">Ponto de referência</label>
+                  <input id="referencia-infracao" type="text" value={pontoReferencia} onChange={(e) => setPontoReferencia(e.target.value)} maxLength={255} placeholder="Ex: Próximo ao mercado municipal" className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm" />
                 </div>
               </div>
             )}
@@ -1122,6 +1128,7 @@ function AdminInfracoes() {
                       <div>
                         <span className="text-[9px] uppercase font-bold text-gray-400 block">Endereço da Ocorrência</span>
                         <p className="text-xs font-medium text-gray-800 leading-relaxed">{local}</p>
+                        {pontoReferencia && <p className="text-xs text-gray-600">Referência: {pontoReferencia}</p>}
                       </div>
                       <div className="mt-2">
                         <span className="text-[9px] uppercase font-bold text-gray-400 block">Data e Horário</span>

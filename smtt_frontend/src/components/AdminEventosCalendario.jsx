@@ -15,19 +15,24 @@ export default function AdminEventosCalendario({ eventos, onAbrir }) {
   const [mes, setMes] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [dia, setDia] = useState(() => chaveData(new Date()));
   const grupos = new Map();
+  const inicio = new Date(mes.getFullYear(), mes.getMonth(), 1 - mes.getDay());
+  const dias = Array.from({ length: 42 }, (_, index) => new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + index));
   let semData = 0;
   eventos.forEach((evento) => {
     const date = dataEvento(evento.data_evento);
     if (!date) { semData += 1; return; }
-    const key = chaveData(date);
-    grupos.set(key, [...(grupos.get(key) || []), evento]);
+    const fim = dataEvento(evento.data_fim_evento) || date;
+    dias.filter((diaEvento) => diaEvento >= date && diaEvento <= fim).forEach((diaEvento) => {
+      const key = chaveData(diaEvento);
+      grupos.set(key, [...(grupos.get(key) || []), evento]);
+    });
   });
-  const inicio = new Date(mes.getFullYear(), mes.getMonth(), 1 - mes.getDay());
-  const dias = Array.from({ length: 42 }, (_, index) => new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + index));
   const selecionados = [...(grupos.get(dia) || [])].sort((a, b) => String(a.data_evento).localeCompare(String(b.data_evento)));
+  const ultimoDia = new Date(mes.getFullYear(), mes.getMonth() + 1, 0);
   const totalMes = eventos.filter((evento) => {
     const date = dataEvento(evento.data_evento);
-    return date && date.getMonth() === mes.getMonth() && date.getFullYear() === mes.getFullYear();
+    const fim = dataEvento(evento.data_fim_evento) || date;
+    return date && date <= ultimoDia && fim >= mes;
   }).length;
   function mudarMes(delta) {
     const next = new Date(mes.getFullYear(), mes.getMonth() + delta, 1);
@@ -70,7 +75,7 @@ export default function AdminEventosCalendario({ eventos, onAbrir }) {
       <h3>Agenda de {new Date(`${dia}T12:00:00`).toLocaleDateString('pt-BR')} <span>({selecionados.length})</span></h3>
       {!selecionados.length && <p>Nenhum evento para este dia com os filtros aplicados.</p>}
       {selecionados.map((evento) => <button type="button" className="event-calendar-agenda-item" key={evento.id} onClick={() => onAbrir(evento)}>
-        <span><strong>{String(evento.data_evento).slice(11, 16) || 'Sem horário'} · {evento.numero_protocolo}</strong><span><MapPin size={14} /> {evento.local_evento || 'Local não informado'}</span><small>{evento.nome_solicitante}</small></span>
+        <span><strong>{evento.data_evento?.replace('T', ' ')}{evento.data_fim_evento && ` até ${evento.data_fim_evento.replace('T', ' ')}`} · {evento.numero_protocolo}</strong><span><MapPin size={14} /> {evento.local_evento || 'Local não informado'}</span><small>{evento.nome_solicitante}</small></span>
         <span className={`event-calendar-chip ${tom(evento.status)}`}>{evento.status}</span><ChevronRight size={18} />
       </button>)}
     </div>

@@ -44,11 +44,13 @@ export default function GuardaEventos({ eventos }) {
           <div><dt>Telefone</dt><dd>{selecionado.telefone || 'Não informado'}</dd></div>
           <div><dt>E-mail</dt><dd>{selecionado.email || 'Não informado'}</dd></div>
         </dl><h3>Dados do evento</h3><dl className="evento-modal-grid">
-          <div><dt>Data e horário</dt><dd>{selecionado.data_evento?.replace(/^(\d{4})-(\d{2})-(\d{2})[T ]?/, '$3/$2/$1 ') || 'Não informados'}</dd></div>
+          <div><dt>Data e horário</dt><dd>{selecionado.data_evento?.replace(/^(\d{4})-(\d{2})-(\d{2})[T ]?/, '$3/$2/$1 ') || 'Não informados'}{selecionado.data_fim_evento && <> até {selecionado.data_fim_evento.replace('T', ' ')}</>}</dd></div>
+          <div><dt>Ponto de referência</dt><dd>{selecionado.ponto_referencia || 'Não informado'}</dd></div>
           <div><dt>Local e vias</dt><dd>{selecionado.local_evento || 'Não informado'}</dd></div>
           <div><dt>Pedido enviado em</dt><dd>{selecionado.criado_em || 'Não informado'}</dd></div>
           <div><dt>Situação</dt><dd>{selecionado.status}</dd></div>
         </dl><div className="evento-modal-description"><span>Descrição</span><p>{selecionado.descricao || 'Não informada'}</p></div>
+          {(selecionado.anexos_evento || []).map((anexo, index) => <a key={index} className="evento-modal-file" href={urlArquivo(anexo.caminho_arquivo)} target="_blank" rel="noopener noreferrer">{anexo.nome_original || `Anexo ${index + 2}`}</a>)}
           {selecionado.caminho_arquivo && <a className="evento-modal-file" href={urlArquivo(selecionado.caminho_arquivo)} target="_blank" rel="noopener noreferrer">Visualizar requerimento e anexos</a>}
           <div className="evento-modal-description"><span>Parecer técnico</span><p>{selecionado.resposta_analise || 'Nenhum parecer registrado.'}</p></div>
           {selecionado.anexo_resposta && <a className="evento-modal-file" href={urlArquivo(selecionado.anexo_resposta)} target="_blank" rel="noopener noreferrer">Visualizar anexo da resposta</a>}

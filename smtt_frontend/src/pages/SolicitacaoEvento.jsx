@@ -15,9 +15,11 @@ function SolicitacaoEvento() {
   const [email, setEmail] = useState('');
   const [telefone, setTelefone] = useState('');
   const [dataEvento, setDataEvento] = useState('');
+  const [dataFimEvento, setDataFimEvento] = useState('');
+  const [pontoReferencia, setPontoReferencia] = useState('');
   const [localEvento, setLocalEvento] = useState('');
   const [descricao, setDescricao] = useState('');
-  const [arquivo, setArquivo] = useState(null);
+  const [arquivo, setArquivo] = useState([]);
 
   // Estados de controle
   const [enviando, setEnviando] = useState(false);
@@ -25,9 +27,7 @@ function SolicitacaoEvento() {
   const [protocoloGerado, setProtocoloGerado] = useState('');
 
   const handleFileChange = (e) => {
-    if (e.target.files && e.target.files.length > 0) {
-      setArquivo(e.target.files[0]);
-    }
+    setArquivo(Array.from(e.target.files || []));
   };
 
   const handleSubmit = async (e) => {
@@ -35,12 +35,17 @@ function SolicitacaoEvento() {
     setErro('');
     setEnviando(true);
 
-    if (!arquivo) {
+    if (!arquivo.length) {
       setErro('O formulário de requerimento assinado é obrigatório.');
       setEnviando(false);
       return;
     }
 
+    if (dataFimEvento < dataEvento || arquivo.length > 6 || arquivo.some((item) => item.size > 10 * 1024 * 1024)) {
+      setErro('Confira o período: o término deve ser igual ou posterior ao início. Envie até 6 arquivos de até 10 MB cada.');
+      setEnviando(false);
+      return;
+    }
     try {
       const formData = new FormData();
       formData.append('nome', nome);
@@ -48,9 +53,11 @@ function SolicitacaoEvento() {
       formData.append('email', email);
       formData.append('telefone', telefone);
       formData.append('data_evento', dataEvento);
+      formData.append('data_fim_evento', dataFimEvento);
+      formData.append('ponto_referencia', pontoReferencia);
       formData.append('local_evento', localEvento);
       formData.append('descricao', descricao);
-      formData.append('arquivo', arquivo);
+      arquivo.forEach((item) => formData.append('arquivo', item));
 
       const response = await api.post('/public/solicitacao-evento', formData, {
         headers: {
@@ -221,7 +228,7 @@ function SolicitacaoEvento() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Data do Evento *</label>
+                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Início do Evento *</label>
                     <input
                       type="datetime-local"
                       placeholder="Ex: 25/07/2026 - 18h às 22h"
@@ -231,6 +238,14 @@ function SolicitacaoEvento() {
                       className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary-500 focus:bg-white outline-none transition-all"
                       required
                     />
+                  </div>
+                  <div>
+                    <label htmlFor="fim-evento" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Término do Evento *</label>
+                    <input id="fim-evento" type="datetime-local" value={dataFimEvento} min={dataEvento || undefined} onChange={(e) => setDataFimEvento(e.target.value)} required className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg" />
+                  </div>
+                  <div>
+                    <label htmlFor="referencia-evento" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Ponto de referência</label>
+                    <input id="referencia-evento" type="text" value={pontoReferencia} maxLength={255} onChange={(e) => setPontoReferencia(e.target.value)} placeholder="Ex: Em frente à praça central" className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg" />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Vias a serem Interditadas / Local </label>
@@ -261,18 +276,19 @@ function SolicitacaoEvento() {
                 <div className="border border-dashed border-gray-300 rounded-xl p-6 bg-gray-50 hover:bg-gray-100/50 transition-colors relative cursor-pointer">
                   <input
                     type="file"
-                    accept=".pdf,image/*"
+                    accept=".pdf,.png,.jpg,.jpeg"
+                    multiple
                     onChange={handleFileChange}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     required
                   />
                   <div className="text-center">
                     <i className="fa-solid fa-cloud-arrow-up text-3xl text-gray-400 mb-2 block"></i>
-                    <span className="block font-bold text-sm text-gray-700">Anexar Requerimento Assinado *</span>
-                    <span className="block text-xs text-gray-400 mt-1">Arraste ou clique para selecionar o arquivo (Formatos PDF ou Imagem)</span>
-                    {arquivo && (
+                    <span className="block font-bold text-sm text-gray-700">Anexar Requerimento Assinado e Documentos *</span>
+                    <span className="block text-xs text-gray-400 mt-1">Selecione até 6 arquivos PDF, PNG ou JPEG de até 10 MB cada, incluindo o requerimento assinado</span>
+                    {arquivo.length > 0 && (
                       <span className="inline-block mt-3 bg-primary-100 text-primary-800 text-xs font-bold px-3 py-1.5 rounded-lg border border-primary-200">
-                        <i className="fa-solid fa-file-check mr-1 text-green-600"></i> {arquivo.name}
+                        <i className="fa-solid fa-file-check mr-1 text-green-600"></i> {arquivo.map((item) => item.name).join(', ')}
                       </span>
                     )}
                   </div>
@@ -329,8 +345,8 @@ function SolicitacaoEvento() {
                 <button
                   onClick={() => {
                     setNome(''); setCpfCnpj(''); setEmail(''); setTelefone('');
-                    setDataEvento(''); setLocalEvento(''); setDescricao('');
-                    setArquivo(null); setProtocoloGerado('');
+                    setDataEvento(''); setDataFimEvento(''); setPontoReferencia(''); setLocalEvento(''); setDescricao('');
+                    setArquivo([]); setProtocoloGerado('');
                   }}
                   className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3.5 rounded-xl transition-colors text-sm"
                 >

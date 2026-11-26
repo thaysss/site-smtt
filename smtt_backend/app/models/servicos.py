@@ -30,6 +30,7 @@ class AutoInfracao(db.Model):
     
     # Campos atualizados para corresponder ao teu Supabase
     data_hora_infracao = db.Column(db.DateTime, nullable=False)
+    ponto_referencia = db.Column(db.String(255), nullable=True)
     local_cometimento = db.Column(db.String(255), nullable=False)
     fase_atual = db.Column(db.String(50), default='Autuação')
     valor_final = db.Column(db.Numeric(10, 2))
@@ -57,6 +58,7 @@ class AutoInfracao(db.Model):
             "numero_ait": self.numero_ait,
             "data_hora_infracao": self.data_hora_infracao.strftime("%d/%m/%Y %H:%M"),
             "local_cometimento": self.local_cometimento,
+            "ponto_referencia": self.ponto_referencia,
             "fase_atual": self.fase_atual,
             "valor_final": float(self.valor_final) if self.valor_final else None,
             "tipo_infracao": self.tipo.to_dict() if self.tipo else None,
@@ -191,6 +193,9 @@ class SolicitacaoEvento(db.Model):
     email = db.Column(db.String(100), nullable=False)
     telefone = db.Column(db.String(20), nullable=False)
     data_evento = db.Column(db.String(50), nullable=False)
+    data_fim_evento = db.Column(db.String(50), nullable=True)
+    ponto_referencia = db.Column(db.String(255), nullable=True)
+    anexos_evento = db.Column(db.JSON, nullable=True)
     local_evento = db.Column(db.String(255), nullable=True)
     descricao = db.Column(db.Text, nullable=True)
     caminho_arquivo = db.Column(db.String(255), nullable=False)
@@ -208,6 +213,9 @@ class SolicitacaoEvento(db.Model):
             "email": self.email,
             "telefone": self.telefone,
             "data_evento": self.data_evento,
+            "data_fim_evento": self.data_fim_evento,
+            "ponto_referencia": self.ponto_referencia,
+            "anexos_evento": self.anexos_evento or [],
             "local_evento": self.local_evento,
             "descricao": self.descricao,
             "caminho_arquivo": self.caminho_arquivo,

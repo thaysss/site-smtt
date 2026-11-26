@@ -85,6 +85,7 @@ export function printAutoInfracao(infracao) {
   ]);
   section('Ocorrência', [
     ['Data e hora', infracao.data_hora_infracao], ['Local do cometimento', infracao.local_cometimento, true],
+    ['Ponto de referência', infracao.ponto_referencia, true],
   ]);
   section('Enquadramento', [
     ['Código da infração', type.codigo_infracao], ['Desdobramento', infracao.desdobramento],

@@ -26,7 +26,7 @@ import { canAccessAdmin, firstAllowedPanelTab, getAdminPerfil } from '../utils/a
 
 const CAMPOS_EDICAO_INFRACAO = [
   ['numero_ait', 'Número do AIT', 'text'], ['data_hora_infracao', 'Data e hora da infração', 'datetime-local'],
-  ['local_cometimento', 'Local da infração', 'text'], ['fase_atual', 'Fase atual', 'fase'],
+  ['local_cometimento', 'Local da infração', 'text'], ['ponto_referencia', 'Ponto de referência', 'text'], ['fase_atual', 'Fase atual', 'fase'],
   ['observacoes', 'Observações', 'textarea'], ['data_vencimento_defesa', 'Prazo da defesa', 'date'],
   ['agente_aparelho', 'Agente / aparelho', 'text'], ['desdobramento', 'Desdobramento', 'text'],
   ['medicao_aferida', 'Medição aferida', 'text'], ['medicao_considerada', 'Medição considerada', 'text'],
@@ -1253,7 +1253,7 @@ function AdminPainel({ defaultTab }) {
                             <tr key={eve.id}>
                               <td className="eventos-protocolo">{eve.numero_protocolo}</td>
                               <td>{eve.nome_solicitante || 'Não informado'}</td>
-                              <td>{formatarDataEvento(eve.data_evento)}</td>
+                              <td>{formatarDataEvento(eve.data_evento)}{eve.data_fim_evento && <> até {formatarDataEvento(eve.data_fim_evento)}</>}</td>
                               <td>{eve.criado_em || 'Não informado'}</td>
                               <td>{eve.local_evento || 'Não informado'}</td>
                               <td>
@@ -1316,11 +1316,13 @@ function AdminPainel({ defaultTab }) {
                       <section className="evento-modal-section">
                         <h3>Dados do evento e da interdição</h3>
                         <dl className="evento-modal-grid">
-                          <div><dt>Data e horário do evento</dt><dd>{formatarDataEvento(eventoSelecionado.data_evento)}</dd></div>
+                          <div><dt>Período do evento</dt><dd>{formatarDataEvento(eventoSelecionado.data_evento)}{eventoSelecionado.data_fim_evento && <> até {formatarDataEvento(eventoSelecionado.data_fim_evento)}</>}</dd></div>
                           <div><dt>Pedido enviado em</dt><dd>{eventoSelecionado.criado_em || 'Não informado'}</dd></div>
                           <div><dt>Local e vias</dt><dd>{eventoSelecionado.local_evento || 'Não informado'}</dd></div>
+                          <div><dt>Ponto de referência</dt><dd>{eventoSelecionado.ponto_referencia || 'Não informado'}</dd></div>
                         </dl>
                         {eventoSelecionado.descricao && <div className="evento-modal-description"><span>Descrição</span><p>{eventoSelecionado.descricao}</p></div>}
+                        {(eventoSelecionado.anexos_evento || []).map((anexo, index) => <a key={index} className="evento-modal-file" href={montarUrlArquivo(anexo.caminho_arquivo)} target="_blank" rel="noopener noreferrer"><FileText size={18} />{anexo.nome_original || `Anexo ${index + 2}`}</a>)}
                         {eventoSelecionado.caminho_arquivo && (
                           <a className="evento-modal-file" href={montarUrlArquivo(eventoSelecionado.caminho_arquivo)} target="_blank" rel="noopener noreferrer">
                             <FileText size={18} /><span><strong>Requerimento anexado</strong><small>Visualizar documento enviado</small></span>
@@ -1495,6 +1497,7 @@ function AdminPainel({ defaultTab }) {
                             </div>
                             <p><Calendar size={14} /> {inf.data_hora_infracao || 'Data não informada'}</p>
                             <p><MapPin size={14} /> {inf.local_cometimento || 'Local não informado'}</p>
+                            {inf.ponto_referencia && <p>Referência: {inf.ponto_referencia}</p>}
                           </div>
                           <div className="infracao-summary-value">
                             <span>{estaAberto ? <ChevronUp size={16} /> : <ChevronDown size={16} />}{estaAberto ? 'Recolher' : 'Detalhes'}</span>
