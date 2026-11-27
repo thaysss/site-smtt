@@ -6,7 +6,8 @@ from werkzeug.utils import secure_filename
 from flask import Blueprint, jsonify, request
 from app.extensions import db
 from app.models.servicos import Veiculo, AutoInfracao, RecursoMulta, Protocolo, TipoInfracaoCTB, SolicitacaoEvento, SolicitacaoAlvara, MensagemOuvidoria
-from app.models.portal import AlertaTransito, Noticia
+from app.models.portal import AlertaTransito, Noticia, PopupInicio
+from urllib.parse import urlsplit
 from datetime import datetime
 from app.utils.timezone import get_brasilia_time
 from app.services.email import enviar_resposta_ouvidoria, enviar_resposta_evento
@@ -57,8 +58,67 @@ def verificar_se_eh_admin():
 
 
 # ==========================================
-# 1. INFRAÇÕES (Lançamento de Multas)
+# POPUP DA PÁGINA INICIAL
 # ==========================================
+@admin_bp.route('/popup-inicio', methods=['GET', 'PUT'])
+def configurar_popup_inicio():
+    popup = db.session.get(PopupInicio, 1)
+    if request.method == 'GET':
+        return jsonify(popup.to_dict() if popup else {
+            'titulo': '', 'imagem_url': None, 'link_url': '', 'ativo': False,
+        })
+
+    titulo = request.form.get('titulo', '').strip()
+    link = request.form.get('link_url', '').strip()
+    ativo = request.form.get('ativo')
+    if not titulo or len(titulo) > 255:
+        return jsonify(erro='Informe uma descrição da imagem de até 255 caracteres.'), 400
+    if ativo not in ('true', 'false'):
+        return jsonify(erro='Informe se o popup está ativo.'), 400
+    try:
+        url = urlsplit(link)
+        link_valido = (url.scheme.lower() in ('http', 'https') and url.hostname
+                       and not url.username and not url.password)
+    except ValueError:
+        link_valido = False
+    if link and (len(link) > 2048 or not link_valido or any(c.isspace() for c in link)
+                 or '\\' in link or any(ord(c) < 32 for c in link)):
+        return jsonify(erro='Informe um link completo válido, começando com https:// ou http://.'), 400
+    imagem = request.files.get('imagem')
+    if imagem and not validate_upload(imagem, {'.png', '.jpg', '.jpeg'}):
+        return jsonify(erro='Envie uma imagem PNG ou JPG válida dentro do limite de upload.'), 400
+    if ativo == 'true' and not imagem and not (popup and popup.imagem_url):
+        return jsonify(erro='Envie uma imagem antes de ativar o popup.'), 400
+
+    popup = popup or PopupInicio(id=1)
+    antiga = popup.imagem_url
+    nova = None
+    try:
+        if imagem:
+            ext = os.path.splitext(imagem.filename)[1].lower()
+            nova = save_upload(imagem, f'popup/popup_{uuid.uuid4().hex}{ext}')
+            popup.imagem_url = nova
+        popup.titulo, popup.link_url, popup.ativo = titulo, link, ativo == 'true'
+        db.session.add(popup)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        if nova:
+            try:
+                delete_upload(nova)
+            except Exception:
+                pass
+        raise
+    if nova and antiga:
+        try:
+            delete_upload(antiga)
+        except Exception:
+            from flask import current_app
+            current_app.logger.exception('Não foi possível remover a imagem antiga do popup')
+    return jsonify(popup.to_dict())
+
+
+# 1. INFRAÇÕES (Lançamento de Multas)
 @admin_bp.route('/infracoes', methods=['POST'])
 def registrar_infracao():
     dados = request.get_json()

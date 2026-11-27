@@ -1,0 +1,23 @@
+.admin-popup-inicio { max-width: 1200px; margin: 0 auto; padding: 32px; color: #16243c; }
+.admin-popup-inicio header { margin-bottom: 28px; }
+.admin-popup-inicio header > span { color: #426081; font-size: 14px; font-weight: 700; letter-spacing: .1em; }
+.admin-popup-inicio h1 { font-size: 28px; font-weight: 750; margin: 8px 0; }
+.admin-popup-inicio h2 { font-size: 20px; font-weight: 700; margin-bottom: 20px; }
+.admin-popup-inicio p { color: #526378; font-size: 16px; line-height: 1.6; }
+.admin-popup-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: start; }
+.admin-popup-grid form, .admin-popup-grid aside { background: white; border: 1px solid #dae2ec; border-radius: 16px; padding: 24px; min-width: 0; }
+.admin-popup-inicio fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.admin-popup-inicio label { display: block; margin: 20px 0 8px; font-size: 16px; font-weight: 600; }
+.admin-popup-inicio input:not([type=checkbox]) { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid #b9c6d5; border-radius: 8px; padding: 12px; font-size: 16px; background: white; }
+.admin-popup-inicio small { display: block; margin-top: 7px; font-size: 14px; color: #526378; }
+.admin-popup-inicio .admin-popup-toggle { display: flex; gap: 10px; align-items: center; }
+.admin-popup-toggle input { width: 20px; height: 20px; accent-color: #12355d; }
+.admin-popup-inicio button { margin-top: 20px; padding: 12px 20px; border: 0; border-radius: 8px; background: #12355d; color: white; font-size: 16px; font-weight: 600; cursor: pointer; }
+.admin-popup-inicio button:disabled { opacity: .55; cursor: default; }
+.admin-popup-inicio :is(input,button):focus-visible { outline: 3px solid #007fa9; outline-offset: 3px; }
+.admin-popup-grid aside img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.admin-popup-empty { padding: 60px 20px; background: #f1f5f9; color: #526378; text-align: center; border: 1px dashed #bdcbdc; border-radius: 8px; }
+.admin-popup-error, .admin-popup-success { padding: 16px; border-radius: 8px; margin-bottom: 20px; }
+.admin-popup-error { background: #fff1f2; color: #9f1239; }
+.admin-popup-success { background: #ecfdf5; color: #065f46; }
+@media (max-width: 850px) { .admin-popup-grid { grid-template-columns: 1fr; } .admin-popup-inicio { padding: 20px 16px; } }

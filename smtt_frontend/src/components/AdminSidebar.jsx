@@ -16,6 +16,7 @@ const menuItems = [
   { id: 'alvaras', label: 'Alvarás', icon: IdCard, isTab: true },
   { id: 'ouvidoria', label: 'Ouvidoria', icon: MessagesSquare, isTab: true },
   { id: 'infracoes', label: 'Infrações lançadas', icon: ListChecks, isTab: true },
+  { id: 'popup-inicio', label: 'Popup da página inicial', icon: BellRing, isTab: true },
   { id: 'noticias', label: 'Notícias', icon: Newspaper, isTab: true },
   
   { id: 'alertas', label: 'Avisos de interdição', icon: BellRing, isTab: false },

@@ -1,9 +1,17 @@
 # app/routes/public.py
 from flask import Blueprint, jsonify
-from app.models.portal import AlertaTransito, Noticia
+from app.models.portal import AlertaTransito, Noticia, PopupInicio
 
 # Cria o Blueprint chamado 'public'
 public_bp = Blueprint('public', __name__, url_prefix='/api/public')
+
+
+@public_bp.route('/popup-inicio', methods=['GET'])
+def get_popup_inicio():
+    popup = db.session.get(PopupInicio, 1)
+    response = jsonify(popup.to_dict() if popup and popup.ativo and popup.imagem_url else None)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
 
 @public_bp.route('/alertas', methods=['GET'])
 def get_alertas():

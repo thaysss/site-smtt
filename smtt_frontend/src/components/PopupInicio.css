@@ -1,0 +1,24 @@
+.popup-inicio-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 20px;
+  border: 0;
+  width: fit-content;
+  max-width: 100vw;
+  max-height: 100dvh;
+  overflow: auto;
+  background: transparent;
+  color: #10213d;
+}
+.popup-inicio-dialog::backdrop { background: rgb(0 0 0 / 65%); }
+.popup-inicio-frame { position: relative; padding: 12px; border-radius: 10px; background: white; box-shadow: 0 20px 70px rgb(0 0 0 / 35%); }
+.popup-inicio-frame img { display: block; width: auto; height: auto; max-width: min(1170px, calc(100vw - 64px)); max-height: calc(100dvh - 64px); object-fit: contain; }
+.popup-inicio-frame a { display: block; }
+.popup-inicio-close { position: absolute; top: -16px; right: -16px; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid #dce3ed; border-radius: 50%; background: white; color: #18263b; font-size: 28px; line-height: 1; cursor: pointer; box-shadow: 0 3px 12px rgb(0 0 0 / 20%); }
+.popup-inicio-close:hover { background: #edf2f7; }
+.popup-inicio-close:focus-visible, .popup-inicio-frame a:focus-visible { outline: 3px solid #007fa9; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .popup-inicio-frame { padding: 7px; }
+  .popup-inicio-frame img { max-width: calc(100vw - 54px); max-height: calc(100dvh - 54px); }
+}

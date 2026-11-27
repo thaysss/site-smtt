@@ -1,3 +1,4 @@
+import AdminPopupInicio from '../components/AdminPopupInicio';
 import GuardaEventos from '../components/GuardaEventos';
 import AdminCountBadge from '../components/AdminCountBadge';
 import AdminHistorico from '../components/AdminHistorico';
@@ -924,7 +925,7 @@ function AdminPainel({ defaultTab }) {
 
       {/* ÁREA PRINCIPAL */}
       <main className="admin-panel-main flex-1 overflow-y-auto p-6 md:p-10">
-        {menuAtivo === 'registros' ? (<AdminRegistrosSection />) : menuAtivo === 'recursos' ? (
+        {menuAtivo === 'popup-inicio' ? (<AdminPopupInicio />) : menuAtivo === 'registros' ? (<AdminRegistrosSection />) : menuAtivo === 'recursos' ? (
           <div className="recursos-admin">
             <nav className="recursos-breadcrumb" aria-label="Navegação estrutural">
               <Home size={14} /><ChevronRight size={13} /><strong>Julgamento de Recursos</strong>

@@ -3,6 +3,24 @@ from app.extensions import db
 from datetime import datetime
 from app.utils.timezone import get_brasilia_time
 
+
+class PopupInicio(db.Model):
+    __tablename__ = 'popup_inicio'
+    __table_args__ = (
+        db.CheckConstraint('id = 1', name='popup_inicio_unico'),
+        db.CheckConstraint("NOT ativo OR NULLIF(imagem_url, '') IS NOT NULL", name='popup_inicio_imagem_ativa'),
+    )
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=False, default=1)
+    titulo = db.Column(db.String(255), nullable=False, default='Aviso importante')
+    imagem_url = db.Column(db.String(255))
+    link_url = db.Column(db.String(2048), nullable=False, default='')
+    ativo = db.Column(db.Boolean, nullable=False, default=False)
+
+    def to_dict(self):
+        return {campo: getattr(self, campo) for campo in
+                ('id', 'titulo', 'imagem_url', 'link_url', 'ativo')}
+
 class AlertaTransito(db.Model):
     __tablename__ = 'alertas_transito'
     

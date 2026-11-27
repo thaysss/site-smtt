@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import './Home.css';
+import PopupInicio from '../components/PopupInicio';
 
 function Home() {
   const navigate = useNavigate();
@@ -140,6 +141,7 @@ function Home() {
 
   return (
     <div id="top" className="home-page font-sans text-gray-800 bg-[#f8fafc] flex flex-col min-h-screen">
+      <PopupInicio />
 
       {/* Redesigned Accessibility / Top Bar */}
       <div className="bg-[#0b1c3e] text-white text-xs py-2 px-4 sm:px-6 lg:px-8 flex justify-between items-center border-b border-white/5">
