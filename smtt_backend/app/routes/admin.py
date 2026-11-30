@@ -14,7 +14,7 @@ from app.services.email import enviar_resposta_ouvidoria, enviar_resposta_evento
 from app.utils.uploads import delete_upload, save_upload, validate_upload
 from app.utils.eventos import validar_periodo, validar_documentos
 import random
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm import contains_eager, joinedload, selectinload
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/api/admin')
 
@@ -309,11 +309,11 @@ def listar_tipos_infracao():
 # ==========================================
 @admin_bp.route('/recursos', methods=['GET'])
 def listar_recursos():
-    recursos = RecursoMulta.query.options(
-        joinedload(RecursoMulta.protocolo),
+    recursos = RecursoMulta.query.outerjoin(RecursoMulta.protocolo).options(
+        contains_eager(RecursoMulta.protocolo),
         joinedload(RecursoMulta.infracao).joinedload(AutoInfracao.veiculo),
         selectinload(RecursoMulta.anexos),
-    ).all()
+    ).order_by(Protocolo.criado_em.asc().nulls_last(), RecursoMulta.id.asc()).all()
     resultado = []
     
     for r in recursos:

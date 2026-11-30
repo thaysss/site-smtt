@@ -6120,8 +6120,7 @@ body.alto-contraste .text-gray-900 {
 .recursos-table-action { min-height: 33px; border: 1px solid #0c70e8; border-radius: 7px; padding: 0 12px; background: #fff; color: #0961cc; font-size: .67rem; font-weight: 850; cursor: pointer; }
 .recursos-table-action:hover { background: #edf5ff; }
 .recursos-table-footer { min-height: 55px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding-top: 13px; }
-.recursos-table-footer > span { color: #67758b; font-size: .69rem; }
-.recursos-table-footer nav, .recursos-table-footer > div { margin: 0 !important; }
+.recursos-table-footer > div { width: 100%; margin: 0; }
 .recursos-empty-state { min-height: 310px; display: flex; align-items: center; justify-content: center; flex-direction: column; text-align: center; color: #8390a3; }
 .recursos-empty-state > span { position: relative; width: 76px; height: 76px; display: grid; place-items: center; margin-bottom: 8px; border-radius: 50%; background: #edf3fb; color: #8ba4c5; }
 .recursos-empty-state > span svg:last-child { position: absolute; right: 5px; bottom: 7px; border-radius: 50%; padding: 3px; background: #2679e6; color: white; }

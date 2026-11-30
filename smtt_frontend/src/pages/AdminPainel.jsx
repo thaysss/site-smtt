@@ -240,9 +240,10 @@ function AdminPainel({ defaultTab }) {
     return true;
   });
 
+  const paginaAtualRecursos = Math.min(recursoPage, Math.ceil(recursosFiltrados.length / recursoPerPage) || 1);
   const recursosPaginados = recursosFiltrados.slice(
-    (recursoPage - 1) * recursoPerPage,
-    recursoPage * recursoPerPage
+    (paginaAtualRecursos - 1) * recursoPerPage,
+    paginaAtualRecursos * recursoPerPage
   );
 
   const recursosNoPeriodo = recursos.filter((rec) => matchesDateFilter(rec.criado_em, periodMode, periodValue));
@@ -395,9 +396,9 @@ function AdminPainel({ defaultTab }) {
     noticiaPage * noticiaPerPage
   );
 
-  const renderPagination = (currentPage, totalItems, itemsPerPage, onPageChange) => {
+  const renderPagination = (currentPage, totalItems, itemsPerPage, onPageChange, showSinglePage = false) => {
     const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
-    if (totalPages <= 1) return null;
+    if (totalPages <= 1 && !showSinglePage) return null;
 
     const startItem = (currentPage - 1) * itemsPerPage + 1;
     const endItem = Math.min(currentPage * itemsPerPage, totalItems);
@@ -446,6 +447,7 @@ function AdminPainel({ defaultTab }) {
               return (
                 <button
                   key={`page-${page}`}
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => onPageChange(page)}
                   className={`w-9 h-9 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     isActive
@@ -1041,7 +1043,7 @@ function AdminPainel({ defaultTab }) {
                               <td><span className={`recursos-type ${tipoClass}`}>{rec.tipo_recurso || 'Defesa Prévia'}</span></td>
                               <td><strong>{rec.infracao?.numero_ait || 'N/A'}</strong><small>{rec.infracao?.placa_veiculo || 'N/A'}</small></td>
                               <td><span className="recursos-doc-count"><Paperclip size={15} /> {documentos} {documentos === 1 ? 'arquivo' : 'arquivos'}</span></td>
-                              <td>{rec.criado_em?.split(' ')[0] || 'Não informado'}</td>
+                              <td>{rec.criado_em || 'Não informado'}</td>
                               <td><span className={`recursos-status ${rec.resultado_julgamento === 'Deferido' ? 'is-approved' : rec.resultado_julgamento === 'Indeferido' ? 'is-denied' : 'is-review'}`}>{rec.resultado_julgamento === 'Em Análise' ? 'Aguardando análise' : rec.resultado_julgamento}</span></td>
                               <td><button type="button" className="recursos-table-action" onClick={() => abrirRecurso(rec)}>{finalizado ? 'Visualizar' : 'Analisar'}</button><AdminRegistroActions category="recursos" id={rec.id} onEdit={() => abrirRecurso(rec, true)} onSaved={carregarRecursos} /></td>
                             </tr>
@@ -1051,8 +1053,7 @@ function AdminPainel({ defaultTab }) {
                     </table>
                   </div>
                   <div className="recursos-table-footer">
-                    <span>Mostrando {(recursoPage - 1) * recursoPerPage + 1}–{Math.min(recursoPage * recursoPerPage, recursosFiltrados.length)} de {recursosFiltrados.length} recursos</span>
-                    {renderPagination(recursoPage, recursosFiltrados.length, recursoPerPage, setRecursoPage)}
+                    {renderPagination(paginaAtualRecursos, recursosFiltrados.length, recursoPerPage, setRecursoPage, true)}
                   </div>
                 </>
               )}
