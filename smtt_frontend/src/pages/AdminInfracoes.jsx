@@ -821,15 +821,15 @@ function AdminInfracoes() {
                   </div>
                 </div>
 
-                {infracaoSelecionada?.origem === 'renainf' && (
+                {['renainf', 'senatran'].includes(infracaoSelecionada?.origem) && (
                   <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm space-y-2">
                     <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div><dt className="font-bold">Desdobramento</dt><dd>{infracaoSelecionada.desdobramento}</dd></div>
                       <div><dt className="font-bold">Infrator</dt><dd>{infracaoSelecionada.infrator}</dd></div>
                       <div><dt className="font-bold">Órgão competente</dt><dd>{infracaoSelecionada.competencia}</dd></div>
                     </dl>
-                    <p>Gravidade na planilha: {infracaoSelecionada.gravidade_original}</p>
-                    <p className="text-xs text-gray-500">Fonte: tabela RENAINF fornecida. Confira as informações do enquadramento antes de registrar.</p>
+                    <p>Gravidade na tabela: {infracaoSelecionada.gravidade_original}</p>
+                    <p className="text-xs text-gray-500">Fonte: {infracaoSelecionada.origem === 'senatran' ? 'Anexo IV da Portaria Senatran 354/2022' : 'tabela RENAINF fornecida'}. Confira as informações do enquadramento antes de registrar.</p>
                   </div>
                 )}
 
