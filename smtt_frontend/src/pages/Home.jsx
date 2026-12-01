@@ -1,8 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import './Home.css';
 import PopupInicio from '../components/PopupInicio';
+
+const servicosPublicos = [
+  { nome: 'Solicitar alvará', rota: '/solicitacao-alvara', descricao: 'Emissão e renovação para permissionários' },
+  { nome: 'Solicitar autorização para evento', rota: '/solicitacao-evento', descricao: 'Interdição parcial ou total de vias' },
+  { nome: 'Consultar multas', rota: '/login', descricao: 'Acesso pelo Painel do Cidadão' },
+  { nome: 'Apresentar defesa de autuação', rota: '/contestacao-multa', descricao: 'Defesa, recurso ou indicação de condutor' },
+];
 
 function Home() {
   const navigate = useNavigate();
@@ -31,7 +38,7 @@ function Home() {
   const [carregandoNoticias, setCarregandoNoticias] = useState(true);
   const [erroAlertas, setErroAlertas] = useState(false);
   const [erroNoticias, setErroNoticias] = useState(false);
-  const [reduzirMovimento, setReduzirMovimento] = useState(false);
+  const [erroConsulta, setErroConsulta] = useState(false);
 
   // Efeito do Modo Alto Contraste (Acessibilidade)
   useEffect(() => {
@@ -42,30 +49,6 @@ function Home() {
     }
     localStorage.setItem('altoContraste', altoContraste);
   }, [altoContraste]);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const atualizarPreferencia = () => setReduzirMovimento(mediaQuery.matches);
-    atualizarPreferencia();
-    mediaQuery.addEventListener('change', atualizarPreferencia);
-    return () => mediaQuery.removeEventListener('change', atualizarPreferencia);
-  }, []);
-
-  const selecionarSlide = (slide) => {
-    setCurrentSlide(slide);
-    setActiveHeroTab(slide === 0 ? 'avisos' : 'placa');
-  };
-
-  // Mantém os avisos visíveis durante a leitura, até a navegação manual.
-  useEffect(() => {
-    if (activeHeroTab === 'avisos' || placaBusca.length > 0 || reduzirMovimento) return;
-    const slideInterval = setInterval(() => {
-      const proximoSlide = (currentSlide + 1) % 2;
-      setCurrentSlide(proximoSlide);
-      setActiveHeroTab(proximoSlide === 0 ? 'avisos' : 'placa');
-    }, 6000);
-    return () => clearInterval(slideInterval);
-  }, [activeHeroTab, placaBusca, reduzirMovimento, currentSlide]);
 
   useEffect(() => {
     if (!modalConteudo) return undefined;
@@ -117,17 +100,14 @@ function Home() {
   // Função de Buscar Placa
   const handleBuscarPlaca = async (e) => {
     e.preventDefault();
+    setErroConsulta(false);
     setBuscando(true);
     setResultadoBusca(null);
     try {
       const response = await api.post('/public/consulta-placa', { placa: placaBusca });
       setResultadoBusca(response.data);
-    } catch (error) {
-      console.error("Erro ao buscar placa:", error);
-      setResultadoBusca({
-        tem_multas: false,
-        mensagem: "Erro ao conectar com o servidor. Tente novamente mais tarde."
-      });
+    } catch {
+      setErroConsulta(true);
     } finally {
       setBuscando(false);
     }
@@ -449,110 +429,57 @@ function Home() {
               </div>
             </div>
 
-            {/* Quick Info Card: Dynamic Content with Tabs (Consulta de Placa / Avisos Importantes) */}
-            <div className="home-consulta lg:w-1/2 w-full max-w-md mx-auto z-20">
-              <div className="bg-white/95 rounded-2xl shadow-xl overflow-hidden text-slate-800 border border-slate-200/85 relative animate-fadeInUp flex flex-col backdrop-blur-md">
-                {/* Custom Glass Header with Tabs */}
-                <div className="bg-slate-50 border-b border-slate-100 flex" role="tablist" aria-label="Informações rápidas">
-
-                  <button
-                    onClick={() => setActiveHeroTab('avisos')}
-                    role="tab" aria-selected={activeHeroTab === 'avisos'} aria-controls="painel-avisos" id="tab-avisos"
-                    className={`flex-1 py-4 px-3 text-xs md:text-sm font-bold flex items-center justify-center gap-2 border-b-2 transition-all duration-300 relative ${activeHeroTab === 'avisos'
-                      ? 'border-primary-600 text-primary-600 bg-white'
-                      : 'border-transparent text-slate-400 hover:text-slate-600 hover:bg-slate-50'
-                      }`}
-                  >
-                    <i className="fa-solid fa-triangle-exclamation"></i> Avisos Importantes
-                    {alertas.length > 0 && (
-                      <span className="bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold ml-1 animate-pulse">
-                        {alertas.length}
-                      </span>
-                    )}
-                  </button>
-                  <button
-                    onClick={() => setActiveHeroTab('placa')}
-                    role="tab" aria-selected={activeHeroTab === 'placa'} aria-controls="painel-placa" id="tab-placa"
-                    className={`flex-1 py-4 px-3 text-xs md:text-sm font-bold flex items-center justify-center gap-2 border-b-2 transition-all duration-300 ${activeHeroTab === 'placa'
-                      ? 'border-primary-600 text-primary-600 bg-white'
-                      : 'border-transparent text-slate-400 hover:text-slate-600 hover:bg-slate-50'
-                      }`}
-                  >
-                    <i className="fa-solid fa-magnifying-glass"></i> Consulta de Veículo
-                  </button>
-
+            <div className="home-consulta">
+              <div className="home-consulta-card">
+                <div className="home-consulta-tabs" role="tablist" aria-label="Informações de trânsito">
+                  {['avisos', 'placa'].map((tab, index, tabs) => (
+                    <button key={tab} type="button" role="tab" id={`tab-${tab}`}
+                      aria-controls={`painel-${tab}`} aria-selected={activeHeroTab === tab}
+                      tabIndex={activeHeroTab === tab ? 0 : -1}
+                      onClick={() => setActiveHeroTab(tab)}
+                      onKeyDown={(event) => {
+                        const destinos = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 };
+                        if (!(event.key in destinos)) return;
+                        event.preventDefault();
+                        const destino = destinos[event.key];
+                        setActiveHeroTab(tabs[destino]);
+                        event.currentTarget.parentElement.children[destino].focus();
+                      }}>
+                      <i aria-hidden="true" className={`fa-solid ${tab === 'avisos' ? 'fa-road' : 'fa-car-side'}`} />
+                      {tab === 'avisos' ? 'Avisos de trânsito' : 'Consultar veículo'}
+                      {tab === 'avisos' && !erroAlertas && !carregandoAlertas && alertas.length > 0 && <span>({alertas.length})</span>}
+                    </button>
+                  ))}
                 </div>
-
-                {/* Tab Contents */}
-                <div className="p-6 flex-grow">
+                <div className="home-consulta-body">
                   {activeHeroTab === 'placa' ? (
-                    <div id="painel-placa" role="tabpanel" aria-labelledby="tab-placa" className="animate-fadeIn">
-                      <p className="text-xs text-slate-500 mb-6 text-center leading-relaxed">
-                        Consulte infrações ou pendências registradas para o seu veículo na base da SMTT Propriá.
-                      </p>
-
-                      <form onSubmit={(e) => { e.preventDefault(); handleBuscarPlaca(e); }} className="flex flex-col items-center">
-                        {/* Desenho Interativo da Placa Mercosul */}
-                        <div className="w-full max-w-[300px] mx-auto mb-6 p-1 bg-slate-900 rounded-xl shadow-lg border border-slate-200">
-                          <div className="relative bg-white rounded-lg border-[3px] border-slate-900 overflow-hidden flex flex-col items-center">
-                            {/* Faixa Azul Mercosul */}
-                            <div className="w-full bg-[#003399] px-3 py-1 flex justify-between items-center text-white select-none">
-                              <span className="text-[7px] font-extrabold tracking-tighter opacity-80">MERCOSUL</span>
-                              <span className="font-jakarta font-black text-[9px] tracking-[0.2em] text-white">BRASIL</span>
-                              <div className="w-5 h-3 bg-green-600 relative overflow-hidden flex items-center justify-center rounded-[1px] border border-green-700 scale-75">
-                                <div className="w-2.5 h-2.5 bg-yellow-400 rotate-45 flex items-center justify-center">
-                                  <div className="w-1.5 h-1.5 bg-blue-800 rounded-full"></div>
-                                </div>
-                              </div>
-                            </div>
-                            {/* Campo de Entrada da Placa */}
-                            <div className="w-full bg-white px-2 py-2.5 flex items-center justify-center relative">
-                              <input
-                                type="text"
-                                maxLength="7"
-                                placeholder="ABC1D23" aria-label="Placa do veículo"
-                                value={placaBusca}
-                                onChange={(e) => setPlacaBusca(e.target.value.toUpperCase())}
-                                className="w-full text-center text-3xl font-mono font-black tracking-[0.15em] text-slate-900 border-none outline-none focus:ring-0 focus:outline-none placeholder-slate-200 uppercase py-0.5"
-                                required
-                              />
-                            </div>
-                            {/* Detalhes de Rodapé da Placa */}
-                            <div className="w-full bg-slate-50 border-t border-slate-100 py-1 px-3 flex justify-between items-center text-[8px] text-slate-400 font-bold select-none tracking-wider">
-                              <span>SMTT PROPRIÁ</span>
-                              <span>SE</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <button
-                          type="submit"
-                          disabled={buscando}
-                          className="w-full bg-secondary-500 hover:bg-secondary-600 text-primary-950 font-bold py-3 px-4 rounded-xl transition-all shadow-md flex items-center justify-center gap-2.5 text-sm hover:shadow-secondary-500/10 active:scale-[0.98]"
-                        >
-                          {buscando ? (
-                            <>
-                              <i className="fa-solid fa-circle-notch fa-spin"></i> Consultando...
-                            </>
-                          ) : (
-                            <>
-                              <i className="fa-solid fa-search"></i> Consultar Placa
-                            </>
-                          )}
-                        </button>
+                    <div id="painel-placa" role="tabpanel" aria-labelledby="tab-placa">
+                      <form onSubmit={handleBuscarPlaca} className="home-placa-form">
+                        <label htmlFor="placa-busca">Placa do veículo</label>
+                        <p id="placa-ajuda">Consulte infrações registradas na SMTT de Propriá.</p>
+                        <input id="placa-busca" type="text" value={placaBusca}
+                          placeholder="ABC1D23" aria-describedby="placa-ajuda" required
+                          pattern="[A-Z0-9]{7}" title="Informe as sete letras e números da placa."
+                          autoCapitalize="characters" spellCheck={false} readOnly={buscando}
+                          onChange={(event) => {
+                            setPlacaBusca(event.target.value.toUpperCase().replace(/[-\s]/g, '').slice(0, 7));
+                            setResultadoBusca(null);
+                            setErroConsulta(false);
+                          }} />
+                        <button type="submit" disabled={buscando}>{buscando ? 'Consultando…' : 'Consultar placa'}</button>
                       </form>
-
+                      {erroConsulta && <p className="home-consulta-error" role="alert">A consulta está indisponível. Tente novamente em instantes.</p>}
                       {resultadoBusca && (
-                        <div className={`mt-5 p-4 rounded-xl border ${resultadoBusca.tem_multas ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'} animate-fadeInUp`}>
+                        <div role="status" className={`mt-5 p-4 rounded-xl border ${resultadoBusca.tem_multas ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'} animate-fadeInUp`}>
                           <div className="flex items-start gap-3">
                             <div className={`p-2 rounded-lg border flex-shrink-0 ${resultadoBusca.tem_multas ? 'bg-amber-100 border-amber-200 text-amber-700' : 'bg-emerald-100 border-emerald-200 text-emerald-700'}`}>
                               <i className={`fa-solid ${resultadoBusca.tem_multas ? 'fa-triangle-exclamation' : 'fa-circle-check'} text-sm`}></i>
                             </div>
                             <div className="flex-grow text-left">
-                              <h4 className="font-extrabold text-xs text-slate-900">
-                                {resultadoBusca.tem_multas ? 'Registro de Infrações' : 'Situação Regular (Nada Consta)'}
+                              <h4 className="font-bold text-base text-slate-900">
+                                {resultadoBusca.tem_multas ? 'Registro de Infrações' : 'Nenhuma infração encontrada'}
                               </h4>
-                              <p className="text-[11px] mt-1.5 text-slate-600 leading-normal font-medium">{resultadoBusca.mensagem}</p>
+                              <p className="text-base mt-1.5 text-slate-600 leading-normal font-medium">{resultadoBusca.mensagem}</p>
                               {resultadoBusca.tem_multas && (
                                 <button
                                   onClick={() => navigate('/login')}
@@ -572,16 +499,16 @@ function Home() {
                         <div className="text-center py-8 text-slate-600" role="alert">
                           <i className="fa-solid fa-triangle-exclamation text-2xl text-amber-500 mb-3"></i>
                           <p className="font-bold text-sm">Não foi possível carregar os alertas.</p>
-                          <button type="button" onClick={carregarDados} className="mt-3 text-xs font-bold text-primary-600 hover:underline">Tentar novamente</button>
+                          <button type="button" onClick={carregarDados} className="home-avisos-retry">Tentar novamente</button>
                         </div>
                       ) : carregandoAlertas ? (
                         <div className="text-center py-8 text-slate-500" role="status">Carregando alertas…</div>
                       ) : alertas.length === 0 ? (
                         <div className="text-center py-8 text-slate-500">
                           <div className="w-14 h-14 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
-                            <i className="fa-solid fa-circle-check text-2xl animate-pulse"></i>
+                            <i className="fa-solid fa-circle-check text-2xl"></i>
                           </div>
-                          <p className="font-bold text-slate-800 text-sm">Trânsito fluindo normalmente</p>
+                          <p className="font-bold text-slate-800 text-sm">Nenhum aviso publicado</p>
                           <p className="text-xs text-slate-500 mt-2 max-w-[240px] mx-auto leading-relaxed">Não há alertas de obras, desvios ou interdições de trânsito em Propriá no momento.</p>
                         </div>
                       ) : (
@@ -613,11 +540,11 @@ function Home() {
                                   <i className={`fa-solid ${iconClass} text-sm`}></i>
                                 </div>
                                 <div className="flex-grow">
-                                  <h4 className="font-bold text-xs text-slate-900 leading-snug">{alerta.rua_bairro}</h4>
-                                  <p className="text-[11px] text-slate-600 mt-1.5 leading-relaxed">{alerta.descricao}</p>
-                                  {alerta.interdicao_inicio && alerta.interdicao_fim && <p className="text-[11px] text-slate-700 mt-2 font-semibold">Interdição: {alerta.interdicao_inicio} até {alerta.interdicao_fim} (horário de Brasília)</p>}
+                                  <h4 className="font-bold text-base text-slate-900 leading-snug">{alerta.rua_bairro}</h4>
+                                  <p className="text-base text-slate-600 mt-1.5 leading-relaxed">{alerta.descricao}</p>
+                                  {alerta.interdicao_inicio && alerta.interdicao_fim && <p className="text-base text-slate-700 mt-2 font-semibold">Interdição: {alerta.interdicao_inicio} até {alerta.interdicao_fim} (horário de Brasília)</p>}
                                   {alerta.data_inicio && (
-                                    <span className="text-[9px] text-slate-500 font-bold block mt-2.5 uppercase tracking-wide">
+                                    <span className="text-sm text-slate-600 block mt-2.5 tabular-nums">
                                       <i className="fa-regular fa-clock mr-1"></i> Publicado em: {alerta.data_inicio}h
                                     </span>
                                   )}
@@ -636,90 +563,34 @@ function Home() {
 
           {/* Slider Dots */}
           <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 flex gap-3.5 z-30">
-            <button onClick={() => selecionarSlide(0)} className={`w-3.5 h-1.5 rounded-full transition-all duration-300 ${currentSlide === 0 ? 'bg-secondary-500 w-7' : 'bg-white/45'}`} aria-label="Slide 1"></button>
-            <button onClick={() => selecionarSlide(1)} className={`w-3.5 h-1.5 rounded-full transition-all duration-300 ${currentSlide === 1 ? 'bg-secondary-500 w-7' : 'bg-white/45'}`} aria-label="Slide 2"></button>
+            <button onClick={() => setCurrentSlide(0)} className={`w-3.5 h-1.5 rounded-full transition-all duration-300 ${currentSlide === 0 ? 'bg-secondary-500 w-7' : 'bg-white/45'}`} aria-label="Slide 1"></button>
+            <button onClick={() => setCurrentSlide(1)} className={`w-3.5 h-1.5 rounded-full transition-all duration-300 ${currentSlide === 1 ? 'bg-secondary-500 w-7' : 'bg-white/45'}`} aria-label="Slide 2"></button>
           </div>
         </section>
 
-        {/* Serviços (Quick Access) */}
-        <section id="servicos" className="py-20 bg-[#f8fafc] relative z-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="home-section-heading mb-12">
-              <h2 className="text-3xl font-jakarta font-extrabold text-slate-900">Portal de Serviços Online</h2>
-              <div className="h-1 w-16 bg-secondary-500 mx-auto mt-3.5 rounded-full"></div>
-              <p className="text-sm text-slate-500 mt-3 max-w-md mx-auto">Encontre o serviço que você precisa, sem sair de casa.</p>
+        <section id="servicos" aria-labelledby="titulo-servicos">
+          <div className="home-service-directory">
+            <div className="home-service-intro">
+              <h1 id="titulo-servicos">Serviços de trânsito de Propriá</h1>
+              <p>Já fez uma solicitação à SMTT? Use o número do protocolo para acompanhar o andamento.</p>
+              <Link className="home-protocol-link" to="/consultar">Consultar protocolo <span aria-hidden="true">→</span></Link>
             </div>
-
-            {/* Grid of Services */}
-            <div className="home-services grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-
-              {/* Service Card 1 */}
-              <button onClick={() => navigate('/login')} className="bg-white border border-slate-100 rounded-3xl p-6 flex flex-col items-center justify-between text-center transition-all duration-500 hover:-translate-y-2 hover:shadow-hover hover:border-primary-500/20 group focus:outline-none focus:ring-2 focus:ring-primary-500 relative overflow-hidden h-full shadow-soft">
-                <div className="w-14 h-14 bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600 rounded-2xl flex items-center justify-center mb-4 group-hover:from-blue-600 group-hover:to-indigo-600 group-hover:text-white group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-sm border border-slate-100">
-                  <i className="fa-solid fa-file-invoice-dollar text-2xl"></i>
-                </div>
-                <div>
-                  <h3 className="font-bold text-slate-800 text-sm group-hover:text-primary-700 transition-colors">Consulta de Multas</h3>
-                  <p className="text-[11px] text-slate-500 mt-2 line-clamp-2 leading-relaxed">Consulte infrações e débitos de seu veículo de forma simplificada.</p>
-                </div>
-              </button>
-
-              {/* Service Card 2 */}
-              <button onClick={() => navigate('/solicitacao-alvara')} className="bg-white border border-slate-100 rounded-3xl p-6 flex flex-col items-center justify-between text-center transition-all duration-500 hover:-translate-y-2 hover:shadow-hover hover:border-emerald-500/20 group focus:outline-none focus:ring-2 focus:ring-primary-500 relative overflow-hidden h-full shadow-soft">
-                <div className="w-14 h-14 bg-gradient-to-br from-emerald-50 to-teal-50 text-emerald-600 rounded-2xl flex items-center justify-center mb-4 group-hover:from-emerald-600 group-hover:to-teal-600 group-hover:text-white group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-sm border border-slate-100">
-                  <i className="fa-solid fa-id-card-clip text-2xl"></i>
-                </div>
-                <div>
-                  <h3 className="font-bold text-slate-800 text-sm group-hover:text-emerald-700 transition-colors">Alvará & Permissionários</h3>
-                  <p className="text-[11px] text-slate-500 mt-2 line-clamp-2 leading-relaxed">Emissão e renovação de credenciais para taxistas, mototaxistas e transporte escolar.</p>
-                </div>
-              </button>
-
-              {/* Service Card 3 */}
-              <button onClick={() => navigate('/solicitacao-evento')} className="bg-white border border-slate-100 rounded-3xl p-6 flex flex-col items-center justify-between text-center transition-all duration-500 hover:-translate-y-2 hover:shadow-hover hover:border-purple-500/20 group focus:outline-none focus:ring-2 focus:ring-primary-500 relative overflow-hidden h-full shadow-soft">
-                <div className="w-14 h-14 bg-gradient-to-br from-purple-50 to-fuchsia-50 text-purple-600 rounded-2xl flex items-center justify-center mb-4 group-hover:from-purple-600 group-hover:to-fuchsia-600 group-hover:text-white group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-sm border border-slate-100">
-                  <i className="fa-solid fa-calendar-check text-2xl"></i>
-                </div>
-                <div>
-                  <h3 className="font-bold text-slate-800 text-sm group-hover:text-purple-700 transition-colors">Solicitação para Eventos</h3>
-                  <p className="text-[11px] text-slate-500 mt-2 line-clamp-2 leading-relaxed">Peça autorizações para interdições parciais ou totais de vias para realização de eventos.</p>
-                </div>
-              </button>
-
-              {/* Service Card 4 */}
-              <button onClick={() => navigate('/consultar')} className="bg-white border border-slate-100 rounded-3xl p-6 flex flex-col items-center justify-between text-center transition-all duration-500 hover:-translate-y-2 hover:shadow-hover hover:border-amber-500/20 group focus:outline-none focus:ring-2 focus:ring-primary-500 relative overflow-hidden h-full shadow-soft">
-                <div className="w-14 h-14 bg-gradient-to-br from-amber-50 to-orange-50 text-amber-600 rounded-2xl flex items-center justify-center mb-4 group-hover:from-amber-600 group-hover:to-orange-600 group-hover:text-white group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-sm border border-slate-100">
-                  <i className="fa-solid fa-file-signature text-2xl"></i>
-                </div>
-                <div>
-                  <h3 className="font-bold text-slate-800 text-sm group-hover:text-amber-700 transition-colors">Consulta de Protocolo</h3>
-                  <p className="text-[11px] text-slate-500 mt-2 line-clamp-2 leading-relaxed">Insira o código do seu protocolo para verificar o status de análise de sua solicitação.</p>
-                </div>
-              </button>
-
-              {/* Service Card 5 */}
-              <button onClick={() => handleServicoBreve('Cartão Idoso/PCD')} className="bg-white border border-slate-100 rounded-3xl p-6 flex flex-col items-center justify-between text-center transition-all duration-500 hover:-translate-y-2 hover:shadow-hover hover:border-sky-500/20 group focus:outline-none focus:ring-2 focus:ring-primary-500 relative overflow-hidden h-full shadow-soft">
-                <div className="w-14 h-14 bg-gradient-to-br from-sky-50 to-cyan-100 text-sky-600 rounded-2xl flex items-center justify-center mb-4 group-hover:from-sky-600 group-hover:to-cyan-600 group-hover:text-white group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-sm border border-slate-100">
-                  <i className="fa-solid fa-id-card text-2xl"></i>
-                </div>
-                <div>
-                  <h3 className="font-bold text-slate-800 text-sm group-hover:text-sky-700 transition-colors">Cartão Idoso/PCD</h3>
-                  <p className="text-[11px] text-slate-500 mt-2 line-clamp-2 leading-relaxed">Credencial especial para uso legal de vagas de estacionamento reservadas.</p>
-                </div>
-              </button>
-
-              {/* Service Card 6 */}
-              <button onClick={() => navigate('/contestacao-multa')} className="bg-white border border-slate-100 rounded-3xl p-6 flex flex-col items-center justify-between text-center transition-all duration-500 hover:-translate-y-2 hover:shadow-hover hover:border-rose-500/20 group focus:outline-none focus:ring-2 focus:ring-primary-500 relative overflow-hidden h-full shadow-soft">
-                <div className="w-14 h-14 bg-gradient-to-br from-rose-50 to-red-50 text-rose-600 rounded-2xl flex items-center justify-center mb-4 group-hover:from-rose-600 group-hover:to-red-600 group-hover:text-white group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 shadow-sm border border-slate-100">
-                  <i className="fa-solid fa-scale-balanced text-2xl"></i>
-                </div>
-                <div>
-                  <h3 className="font-bold text-slate-800 text-sm group-hover:text-rose-700 transition-colors">Defesa de Autuação</h3>
-                  <p className="text-[11px] text-slate-500 mt-2 line-clamp-2 leading-relaxed">Apresente recursos, defesas prévias ou indicação de real infrator digitalmente.</p>
-                </div>
-              </button>
-
-            </div>
+            <ul className="home-service-list">
+              {servicosPublicos.map(({ nome, rota, descricao }) => (
+                <li key={rota}>
+                  <Link to={rota}>
+                    <strong>{nome}</strong>
+                    <span>{descricao}</span>
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <button type="button" onClick={() => handleServicoBreve('Cartão Idoso/PCD')}>
+                  <strong>Cartão Idoso/PCD</strong>
+                  <span>Credencial de estacionamento · Em breve</span>
+                </button>
+              </li>
+            </ul>
           </div>
         </section>
 
@@ -812,26 +683,26 @@ function Home() {
                             <i className={`fa-solid ${getPlaceholderIcon(item.categoria)} text-5xl`}></i>
                           </div>
                         )}
-                        <div className={`absolute top-4 left-4 text-[9px] font-extrabold px-3 py-1.5 rounded-lg uppercase tracking-wider shadow-sm z-10 ${getCategoriaBadgeColor(item.categoria)}`}>
+                        <div className={`absolute top-4 left-4 text-xs font-bold px-3 py-1.5 rounded-lg uppercase tracking-wider shadow-sm z-10 ${getCategoriaBadgeColor(item.categoria)}`}>
                           {item.categoria}
                         </div>
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity duration-300"></div>
                       </div>
                       <div className="p-6 flex-1 flex flex-col justify-between">
                         <div>
-                          <span className="text-[11px] text-slate-400 font-bold mb-2.5 block uppercase tracking-wide">
+                          <span className="text-sm text-slate-600 mb-2.5 block tabular-nums">
                             <i className="fa-regular fa-calendar mr-1.5"></i> {item.criado_em?.split(' ')[0]}
                           </span>
                           <h3 className="text-lg font-bold text-slate-800 mb-3 group-hover:text-primary-600 transition-colors line-clamp-2 leading-snug">
                             {item.titulo}
                           </h3>
                           {item.subtitulo && (
-                            <p className="text-slate-500 text-xs mb-4 line-clamp-2 leading-relaxed">
+                            <p className="text-slate-600 text-base mb-4 line-clamp-2 leading-relaxed">
                               {item.subtitulo}
                             </p>
                           )}
                         </div>
-                        <span className="text-primary-600 font-bold text-xs hover:text-primary-800 flex items-center gap-1.5 mt-4 transition-colors">
+                        <span className="text-primary-600 font-bold text-sm hover:text-primary-800 flex items-center gap-1.5 mt-4 transition-colors">
                           Ler matéria completa <i className="fa-solid fa-arrow-right text-[9px] transition-transform duration-300 group-hover:translate-x-1"></i>
                         </span>
                       </div>
