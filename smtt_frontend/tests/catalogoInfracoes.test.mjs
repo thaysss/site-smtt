@@ -25,6 +25,22 @@ test('busca ignora acentos, caixa e aceita código formatado ou palavras', () =>
   assert.deepEqual(buscarInfracoes('texto inexistente qwerty'), []);
 });
 
+test('inclui os desdobramentos complementares na pesquisa e na seleção do auto', () => {
+  const faixa = encontrarInfracao('545-22');
+  assert.match(faixa.descricao, /faixa destinada a pedestre/i);
+  assert.equal(faixa.amparo_legal, 'Art. 181, VIII');
+  assert.equal(faixa.valor, '195.23');
+  assert.equal(encontrarInfracao('716-12').pontos, '0');
+  assert.equal(encontrarInfracao('748-02').valor, '');
+  assert.equal(encontrarInfracao('901-60'), undefined);
+});
+
+test('pesquisa códigos antigos sem selecioná-los automaticamente para autuação', () => {
+  assert.equal(encontrarInfracao('683-10'), undefined);
+  assert.deepEqual(buscarInfracoes('683-10').map((i) => i.codigo), ['68311', '68312', '68313']);
+  assert.deepEqual(buscarInfracoes('554-16').map((i) => i.codigo), ['76252']);
+});
+
 test('preenche enquadramento e mantém informações adicionais da fonte', () => {
   const item = encontrarInfracao('55411');
   assert.equal(item.desdobramento, '1');
