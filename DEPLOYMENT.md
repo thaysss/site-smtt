@@ -74,3 +74,21 @@ execute migrações de banco ou reset apenas por mudar a hospedagem.
 - Eventos exigem conexão. O service worker guarda apenas a página de aviso offline, sem cache de respostas da API.
 - Não há alteração de esquema ou dados no banco e não é necessária migração SQL.
 - Verificar em dispositivo: instalar, entrar como agente, fechar e reabrir, consultar evento e clicar em Sair.
+
+## Limitador de requisições compartilhado
+
+- Antes de publicar o backend, execute no SQL Editor do Supabase o arquivo
+  `supabase/migrations/20261216120000_limites_requisicoes.sql` e confira a
+  consulta de verificação ao final (RLS ativa, sem acesso para anon/authenticated).
+- Em produção `RATE_LIMIT_STORAGE` vale `database` por padrão: os limites de
+  login, cadastro, senha, formulários públicos e consulta de protocolo passam a
+  valer para todos os workers do Gunicorn e para Lightsail e Railway juntos.
+  Use `memory` apenas em desenvolvimento ou como rollback emergencial.
+- `TRUSTED_PROXY_HOPS` diz quantos proxies sob nosso controle ficam na frente do
+  Gunicorn. No Lightsail é `1` (Caddy). Não aumente sem um proxy confiável a mais:
+  o cliente poderia forjar o IP pelo X-Forwarded-For. No Railway, mantenha `0`
+  até confirmar como a plataforma repassa o IP.
+- O IP não é gravado: a chave é um HMAC com a `SECRET_KEY`. Trocar a
+  `SECRET_KEY` apenas zera os contadores.
+- Se o banco ficar indisponível, o backend continua aplicando o limite em memória
+  e registra `Limitador no banco indisponível` no log.

@@ -35,6 +35,11 @@ class Config:
     MAIL_USE_SSL = os.getenv('MAIL_USE_SSL', 'false').lower() == 'true'
     MAIL_TIMEOUT = int(os.getenv('MAIL_TIMEOUT', 10))
     MAIL_SUPPRESS_SEND = os.getenv('MAIL_SUPPRESS_SEND', 'true').lower() == 'true'
+    # "database": contadores compartilhados no PostgreSQL (tabela limites_requisicoes).
+    # "memory": contadores por processo, apenas para desenvolvimento e testes.
+    RATE_LIMIT_STORAGE = os.getenv('RATE_LIMIT_STORAGE', 'memory').lower()
+    # Quantos proxies confiáveis ficam na frente do Gunicorn (Caddy = 1).
+    TRUSTED_PROXY_HOPS = int(os.getenv('TRUSTED_PROXY_HOPS', '0'))
     SQLALCHEMY_ENGINE_OPTIONS = {
         "pool_pre_ping": True,
         "pool_recycle": 300,
@@ -54,6 +59,7 @@ class ProductionConfig(Config):
     SECRET_KEY = os.getenv('SECRET_KEY')
     JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY') or SECRET_KEY
     SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL')
+    RATE_LIMIT_STORAGE = os.getenv('RATE_LIMIT_STORAGE', 'database').lower()
 
     @classmethod
     def validate(cls):

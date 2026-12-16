@@ -4,7 +4,7 @@ Implementado: segredos aleatórios em desenvolvimento; rejeição de chaves curt
 
 ## Riscos e trabalho restante
 
-- Limitador em memória por processo: requer armazenamento compartilhado e expiração de buckets para múltiplos workers. Configurar proxies confiáveis conforme a infraestrutura real; atualmente usuários atrás do proxy podem compartilhar o limite. Não confiar indiscriminadamente em headers do cliente.
+- Limitador de requisições: resolvido o armazenamento compartilhado. Em produção os contadores ficam no PostgreSQL (`limites_requisicoes`, janela deslizante aproximada, chave HMAC sem IP em texto, limpeza de janelas expiradas) e valem para todos os workers e servidores; se o banco falhar, cai para a memória do processo. No Lightsail o backend confia em um salto de proxy (Caddy, `TRUSTED_PROXY_HOPS=1`). Pendente: as requisições que passam pelo rewrite da Vercel chegam ao Caddy com o IP da borda da Vercel, então usuários atendidos pela mesma borda ainda compartilham o limite. Confiar no X-Forwarded-For da Vercel exige uma prova de origem (por exemplo, cabeçalho secreto) antes de ser habilitado.
 - Revisar autorização por proprietário nos downloads /api/uploads e /static/uploads; separar documentos pessoais e mídia pública. URLs difíceis de adivinhar não substituem autorização.
 - Revisar revogação e permissões atuais de administradores e isolamento dos tipos de JWT em todas as rotas.
 - Tokens em localStorage ficam acessíveis a JavaScript. Avaliar cookies HttpOnly com CSRF e CSP.
@@ -14,4 +14,4 @@ Implementado: segredos aleatórios em desenvolvimento; rejeição de chaves curt
 - Usar pooler Supabase e TLS na DATABASE_URL; dimensionar conexões por workers e réplicas. Limites locais não configuram o pooler remoto.
 - Conferir RLS/grants, backups, restauração e monitoração reais. Infraestrutura e banco em produção não foram acessados.
 
-Nenhuma alteração de esquema ou dados: não há migração SQL. Esta revisão inicial não certifica prontidão para produção.
+O limitador compartilhado exige o SQL `supabase/migrations/20261216120000_limites_requisicoes.sql`; as demais mudanças desta revisão não alteram esquema ou dados. Esta revisão inicial não certifica prontidão para produção.

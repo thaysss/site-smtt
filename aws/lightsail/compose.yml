@@ -11,6 +11,11 @@ services:
       DB_POOL_SIZE: '3'
       DB_MAX_OVERFLOW: '0'
       MAIL_SUPPRESS_SEND: 'false'
+      # Limitador de requisições no Supabase (tabela limites_requisicoes).
+      RATE_LIMIT_STORAGE: database
+      # Caddy é o único proxy na frente do Gunicorn e substitui X-Forwarded-For
+      # recebido de fora; o backend não publica porta no host.
+      TRUSTED_PROXY_HOPS: '1'
     expose:
       - '5000'
     restart: unless-stopped
