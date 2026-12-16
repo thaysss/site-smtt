@@ -645,9 +645,9 @@ function Home() {
         <section id="servicos" className="py-20 bg-[#f8fafc] relative z-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="home-section-heading mb-12">
-              <h2 className="text-3xl font-jakarta font-extrabold text-slate-900">Portal de Serviços Online</h2>
-              <div className="h-1 w-16 bg-secondary-500 mx-auto mt-3.5 rounded-full"></div>
-              <p className="text-sm text-slate-500 mt-3 max-w-md mx-auto">Encontre o serviço que você precisa, sem sair de casa.</p>
+              <p className="home-eyebrow"><span aria-hidden="true">›››</span> Atendimento online</p>
+              <h2 className="text-3xl font-jakarta font-extrabold text-slate-900">Serviços da SMTT</h2>
+              <p className="text-sm text-slate-500 mt-3 max-w-md mx-auto">Resolva sua demanda de trânsito em Propriá sem sair de casa.</p>
             </div>
 
             {/* Grid of Services */}
@@ -728,8 +728,8 @@ function Home() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-end mb-12">
               <div>
-                <h2 className="text-3xl font-jakarta font-extrabold text-slate-900">Últimas Notícias</h2>
-                <div className="h-1 w-16 bg-secondary-500 mt-3 rounded-full"></div>
+                <p className="home-eyebrow"><span aria-hidden="true">›››</span> Propriá em movimento</p>
+                <h2 className="text-3xl font-jakarta font-extrabold text-slate-900">Últimas notícias</h2>
               </div>
               <a
                 href="/noticias"
@@ -766,33 +766,15 @@ function Home() {
 
                   const getPlaceholderIcon = (categoria) => {
                     switch (categoria) {
-                      case 'Educação': return 'fa-graduation-cap text-blue-400';
-                      case 'Mobilidade': return 'fa-bicycle text-green-400';
-                      case 'Infraestrutura': return 'fa-traffic-light text-yellow-500';
-                      case 'Comunicados': return 'fa-bullhorn text-red-400';
-                      default: return 'fa-newspaper text-gray-400';
+                      case 'Educação': return 'fa-graduation-cap';
+                      case 'Mobilidade': return 'fa-bicycle';
+                      case 'Infraestrutura': return 'fa-traffic-light';
+                      case 'Comunicados': return 'fa-bullhorn';
+                      default: return 'fa-newspaper';
                     }
                   };
 
-                  const getPlaceholderBg = (categoria) => {
-                    switch (categoria) {
-                      case 'Educação': return 'bg-blue-50/50';
-                      case 'Mobilidade': return 'bg-green-50/50';
-                      case 'Infraestrutura': return 'bg-yellow-50/50';
-                      case 'Comunicados': return 'bg-red-50/50';
-                      default: return 'bg-gray-55';
-                    }
-                  };
 
-                  const getCategoriaBadgeColor = (categoria) => {
-                    switch (categoria) {
-                      case 'Educação': return 'bg-blue-600 text-white';
-                      case 'Mobilidade': return 'bg-emerald-600 text-white';
-                      case 'Infraestrutura': return 'bg-secondary-500 text-primary-950';
-                      case 'Comunicados': return 'bg-red-650 text-white';
-                      default: return 'bg-slate-600 text-white';
-                    }
-                  };
 
                   return (
                     <article
@@ -808,11 +790,11 @@ function Home() {
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                           />
                         ) : (
-                          <div className={`w-full h-full ${getPlaceholderBg(item.categoria)} flex items-center justify-center group-hover:scale-105 transition-transform duration-700 ease-out`}>
-                            <i className={`fa-solid ${getPlaceholderIcon(item.categoria)} text-5xl`}></i>
+                          <div className="home-news-placeholder w-full h-full flex items-center justify-center group-hover:scale-105 transition-transform duration-700 ease-out">
+                            <i aria-hidden="true" className={`fa-solid ${getPlaceholderIcon(item.categoria)} text-4xl`}></i>
                           </div>
                         )}
-                        <div className={`absolute top-4 left-4 text-[9px] font-extrabold px-3 py-1.5 rounded-lg uppercase tracking-wider shadow-sm z-10 ${getCategoriaBadgeColor(item.categoria)}`}>
+                        <div className="home-news-badge absolute top-4 left-4 z-10">
                           {item.categoria}
                         </div>
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity duration-300"></div>

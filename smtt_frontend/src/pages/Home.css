@@ -60,6 +60,52 @@
 }
 
 
+/* Identidade SMTT Propriá: azul-marinho, amarelo de sinalização, setas ››› e faixa de rodovia, como no banner oficial. */
+.home-page { --smtt-navy: #12345b; --smtt-navy-deep: #0b2444; --smtt-yellow: #f4c542; --smtt-ink: #102d50; }
+.home-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 10px; color: #175caa; font-size: .8125rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.home-eyebrow span { color: var(--smtt-yellow); font-size: 1.5rem; line-height: 1; letter-spacing: -.12em; transform: translateY(-1px); }
+.home-page :is(#servicos, #noticias) h2 { letter-spacing: -.02em; }
+
+/* Topo: o cartão fica à direita para não cobrir a marca e a igreja do banner. */
+@media (min-width: 1024px) {
+  .home-hero > div.relative:has(> .hidden) { justify-content: flex-end; }
+  .home-hero > div.relative:has(> .hidden) .home-consulta { margin-inline: auto 0; }
+}
+.home-consulta > div { border-radius: 4px; border: 0; border-top: 5px solid var(--smtt-yellow); box-shadow: 0 18px 48px #06162b55; }
+.home-consulta [role='tablist'] { background: var(--smtt-navy); border: 0; }
+.home-consulta [role='tab'] { color: #c3d3e6; border-bottom-width: 4px; }
+.home-consulta [role='tab']:hover { color: white; background: #ffffff12; }
+.home-consulta [role='tab'][aria-selected='true'] { background: white; color: var(--smtt-ink); border-color: var(--smtt-yellow); }
+
+/* Faixa de rodovia entre o topo e os serviços. */
+.home-page #servicos { position: relative; background: var(--smtt-navy-deep); padding-block: 88px 72px; overflow: hidden; }
+.home-page #servicos::before { content: ''; position: absolute; inset: 0 0 auto; height: 28px; background: var(--smtt-navy); border-bottom: 2px solid #ffffff14; }
+.home-page #servicos::after { content: ''; position: absolute; top: 13px; left: 0; right: 0; height: 3px; background: repeating-linear-gradient(90deg, var(--smtt-yellow) 0 44px, transparent 44px 80px); }
+.home-page #servicos .home-section-heading h2 { color: white; }
+.home-page #servicos .home-section-heading p { color: #b7c8db; font-size: 1rem; }
+.home-page #servicos .home-eyebrow { color: var(--smtt-yellow); }
+.home-page #servicos .home-eyebrow span { color: white; }
+
+/* Cartões de serviço no formato de placa: ícone em losango amarelo, como a placa de advertência. */
+.home-services > button { position: relative; background: white; border: 0; border-left: 5px solid var(--smtt-yellow); border-radius: 4px; gap: 22px; padding: 26px 26px 30px; overflow: visible; }
+.home-services > button:hover { border-color: var(--smtt-yellow); box-shadow: 0 0 0 3px var(--smtt-yellow); }
+.home-services > button > div:first-child { position: relative; width: 44px; height: 44px; margin: 6px 0 0 4px; background: var(--smtt-yellow); color: var(--smtt-ink); border: 3px solid var(--smtt-ink); border-radius: 6px; transform: rotate(45deg); }
+.home-services > button > div:first-child > i { transform: rotate(-45deg); font-size: 1.05rem; }
+.home-services > button:hover > div:first-child { background: var(--smtt-ink); color: var(--smtt-yellow); transform: rotate(45deg); }
+.home-services h3 { font-size: 1.0625rem; color: var(--smtt-ink); }
+.home-services p { font-size: .9375rem; color: #4b5d71; }
+.home-services > button::after { content: '›››'; position: absolute; right: 20px; bottom: 12px; color: #8a9bb0; font-size: 1.375rem; font-weight: 800; letter-spacing: -.12em; line-height: 1; transition: color .2s, transform .2s; }
+.home-services > button:hover::after { color: var(--smtt-yellow); transform: translateX(4px); }
+
+/* Notícias: sem foto, usa a imagem da cidade com o azul da SMTT. */
+.home-news-placeholder { background: linear-gradient(0deg, #0b2444d9, #12345bb3), url('/propri.png') center 30% / cover; color: var(--smtt-yellow); }
+.home-news-badge { padding: 6px 12px; background: var(--smtt-yellow); color: var(--smtt-ink); border-radius: 3px; font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.home-page #noticias article { border: 1px solid #dce4ec; border-bottom: 4px solid var(--smtt-navy); border-radius: 4px; }
+.home-page #noticias article:hover { border-bottom-color: var(--smtt-yellow); }
+@media (max-width: 639px) {
+  .home-page #servicos { padding-block: 68px 48px; }
+}
+
 /* Footer */
 .home-page .home-footer { position: relative; overflow: hidden; background: radial-gradient(circle at 90% 10%, rgba(32,116,184,.2), transparent 32%), linear-gradient(135deg,#071f38 0%,#0a2d50 52%,#082641 100%); color: #c6d5e4; border-top: 3px solid #f4c542; }
 .home-page .home-footer::before { content: ''; position: absolute; width: 700px; height: 350px; right: -180px; bottom: 40px; border-radius: 50%; background: radial-gradient(circle,rgba(28,112,183,.15),transparent 65%); pointer-events: none; }
