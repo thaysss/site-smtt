@@ -46,7 +46,11 @@ class TestAdminEventos(unittest.TestCase):
             db.session.commit()
             resposta = self.client.get('/api/admin/eventos', headers=self.headers('agente_transito'))
             self.assertEqual(resposta.status_code, 200)
-            self.assertEqual(resposta.get_json()[0], {**esperado, 'cpf_cnpj': '***.***.***-**' if documento else ''})
+            recebido = resposta.get_json()[0]
+            for campo in ('caminho_arquivo', 'anexo_resposta'):
+                self.assertIn('?token=', recebido[campo])
+                recebido[campo] = recebido[campo].split('?token=', 1)[0]
+            self.assertEqual(recebido, {**esperado, 'cpf_cnpj': '***.***.***-**' if documento else ''})
         evento.cpf_cnpj = '12.345.678/0001-99'
         db.session.commit()
         self.assertEqual(self.client.get('/api/admin/eventos', headers=self.headers('agente_transito')).get_json()[0]['cpf_cnpj'], evento.cpf_cnpj)

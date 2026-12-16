@@ -26,6 +26,8 @@ class Config:
     S3_PREFIX = os.getenv('S3_PREFIX', 'uploads').strip('/')
     S3_ENDPOINT_URL = os.getenv('S3_ENDPOINT_URL') or None
     S3_PRESIGNED_URL_EXPIRES = int(os.getenv('S3_PRESIGNED_URL_EXPIRES', 900))
+    # Validade dos links assinados de documentos privados entregues pela API.
+    UPLOAD_DOWNLOAD_TOKEN_EXPIRES = int(os.getenv('UPLOAD_DOWNLOAD_TOKEN_EXPIRES', 4 * 3600))
     MAIL_SERVER = os.getenv('MAIL_SERVER')
     MAIL_PORT = int(os.getenv('MAIL_PORT', 587))
     MAIL_USERNAME = os.getenv('MAIL_USERNAME')

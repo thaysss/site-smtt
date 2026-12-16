@@ -69,8 +69,11 @@ def test_legacy_upload_url_redirects_to_s3_after_migration():
         "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
         "STORAGE_BACKEND": "s3",
     })
+    with app.app_context():
+        from app.utils.uploads import create_download_token
+        token = create_download_token("eventos/documento.pdf")
     with patch("app.utils.uploads.presigned_download_url", return_value="https://signed.example/documento") as sign:
-        response = app.test_client().get("/static/uploads/eventos/documento.pdf")
+        response = app.test_client().get(f"/static/uploads/eventos/documento.pdf?token={token}")
     assert response.status_code == 302
     assert response.headers["Location"] == "https://signed.example/documento"
     sign.assert_called_once_with("eventos/documento.pdf")
