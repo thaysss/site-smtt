@@ -450,7 +450,7 @@ function Home() {
             </div>
 
             {/* Quick Info Card: Dynamic Content with Tabs (Consulta de Placa / Avisos Importantes) */}
-            <div className="home-consulta home-consulta--painel lg:w-1/2 w-full max-w-md mx-auto z-20">
+            <div className="home-consulta home-consulta--obra lg:w-1/2 w-full max-w-md mx-auto z-20">
               <div className="bg-white/95 rounded-2xl shadow-xl overflow-hidden text-slate-800 border border-slate-200/85 relative animate-fadeInUp flex flex-col backdrop-blur-md">
                 {/* Custom Glass Header with Tabs */}
                 <div className="bg-slate-50 border-b border-slate-100 flex" role="tablist" aria-label="Informações rápidas">
