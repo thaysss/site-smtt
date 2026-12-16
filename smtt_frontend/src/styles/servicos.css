@@ -1,0 +1,49 @@
+/* Telas de serviço: mesma identidade da página inicial (azul-marinho, amarelo de sinalização, setas ››› e faixa de rodovia). */
+.smtt-servico {
+  --smtt-navy: #12345b; --smtt-navy-deep: #0b2444; --smtt-yellow: #f4c542; --smtt-ink: #102d50;
+  background: #f3f6fa;
+  font-family: 'DM Sans', 'Inter', sans-serif;
+}
+.smtt-servico :is(h1, h2, h3) { font-family: 'Plus Jakarta Sans', 'DM Sans', sans-serif; }
+.smtt-servico :is(a, button, input, select, textarea):focus-visible { outline: 3px solid #2186d9; outline-offset: 3px; }
+
+/* Cabeçalho com a faixa de rodovia logo abaixo. */
+.smtt-servico > header { box-shadow: none; border-bottom: 0; }
+.smtt-servico > header::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 22px;
+  background: repeating-linear-gradient(90deg, var(--smtt-yellow) 0 44px, transparent 44px 80px) 0 50% / 100% 3px no-repeat, var(--smtt-navy);
+}
+.smtt-servico > header button { color: var(--smtt-ink); }
+.smtt-servico > main { padding-top: 72px; }
+
+/* Coluna de orientações: painel azul-marinho com borda amarela. */
+.smtt-servico main .bg-primary-900 { background: var(--smtt-navy-deep); border-radius: 4px; border-top: 5px solid var(--smtt-yellow); box-shadow: 0 12px 32px #0b244433; }
+.smtt-servico main .bg-primary-900 > .bg-primary-800.rounded-full { display: none; }
+.smtt-servico main .bg-primary-900 > h2::before,
+.smtt-servico main .bg-white > h2::before { content: '›››'; display: block; margin-bottom: 6px; color: var(--smtt-yellow); font-size: 1.5rem; font-weight: 800; line-height: 1; letter-spacing: -.12em; }
+
+/* Números dos passos em losango amarelo, como placa de advertência. */
+.smtt-servico .rounded-full.bg-secondary-500 { position: relative; isolation: isolate; background: transparent; color: var(--smtt-ink); font-weight: 800; }
+.smtt-servico .rounded-full.bg-secondary-500::before { content: ''; position: absolute; inset: 4px; z-index: -1; background: var(--smtt-yellow); border: 2px solid var(--smtt-ink); border-radius: 3px; transform: rotate(45deg); box-shadow: 0 0 0 2px var(--smtt-yellow); }
+
+/* Cartão do formulário. */
+.smtt-servico main .bg-white.rounded-2xl { border-radius: 4px; border: 1px solid #dce4ec; border-top: 5px solid var(--smtt-navy); box-shadow: 0 8px 28px #102d5014; }
+.smtt-servico :is(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea) { border-radius: 6px; }
+.smtt-servico :is(input, select, textarea):focus { border-color: var(--smtt-navy) !important; box-shadow: 0 0 0 3px #f4c54266 !important; outline: none; }
+
+/* Botões principais em amarelo com texto azul-marinho, como na página inicial. */
+.smtt-servico :is(button, a).bg-primary-600 { background: var(--smtt-yellow); color: var(--smtt-ink); border-radius: 6px; box-shadow: none; font-weight: 800; }
+.smtt-servico :is(button, a).bg-primary-600:hover:not(:disabled) { background: #ffd65c; }
+.smtt-servico .bg-\[\#EAB308\] { background: white; color: var(--smtt-ink); border-radius: 4px; }
+.smtt-servico .bg-\[\#EAB308\]:hover { background: var(--smtt-yellow); }
+
+/* Ícone da consulta de protocolo em losango. */
+.smtt-servico .smtt-servico-icone { position: relative; isolation: isolate; background: transparent; color: var(--smtt-ink); animation: none; }
+.smtt-servico .smtt-servico-icone::before { content: ''; position: absolute; inset: 8px; z-index: -1; background: var(--smtt-yellow); border: 3px solid var(--smtt-ink); border-radius: 6px; transform: rotate(45deg); }
+
+@media (max-width: 639px) {
+  .smtt-servico > main { padding-top: 56px; }
+}
+
+/* Indicador de etapas (defesa de autuação). */
+.smtt-servico div.rounded-full.bg-primary-600 { background: var(--smtt-navy); color: var(--smtt-yellow); }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import '../styles/servicos.css';
 
 function SolicitacaoAlvara() {
   const navigate = useNavigate();
@@ -219,7 +220,7 @@ function SolicitacaoAlvara() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
+    <div className="smtt-servico min-h-screen bg-gray-50 flex flex-col font-sans">
       {/* Header */}
       <header className="bg-white shadow-md py-4 px-6 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto flex justify-between items-center">
