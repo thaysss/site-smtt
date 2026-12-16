@@ -450,7 +450,7 @@ function Home() {
             </div>
 
             {/* Quick Info Card: Dynamic Content with Tabs (Consulta de Placa / Avisos Importantes) */}
-            <div className="home-consulta lg:w-1/2 w-full max-w-md mx-auto z-20">
+            <div className="home-consulta home-consulta--painel lg:w-1/2 w-full max-w-md mx-auto z-20">
               <div className="bg-white/95 rounded-2xl shadow-xl overflow-hidden text-slate-800 border border-slate-200/85 relative animate-fadeInUp flex flex-col backdrop-blur-md">
                 {/* Custom Glass Header with Tabs */}
                 <div className="bg-slate-50 border-b border-slate-100 flex" role="tablist" aria-label="Informações rápidas">
@@ -463,9 +463,9 @@ function Home() {
                       : 'border-transparent text-slate-400 hover:text-slate-600 hover:bg-slate-50'
                       }`}
                   >
-                    <i className="fa-solid fa-triangle-exclamation"></i> Avisos Importantes
+                    <i aria-hidden="true" className="fa-solid fa-triangle-exclamation"></i> Avisos de trânsito
                     {alertas.length > 0 && (
-                      <span className="bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold ml-1 animate-pulse">
+                      <span className="home-consulta-contador">
                         {alertas.length}
                       </span>
                     )}
@@ -478,7 +478,7 @@ function Home() {
                       : 'border-transparent text-slate-400 hover:text-slate-600 hover:bg-slate-50'
                       }`}
                   >
-                    <i className="fa-solid fa-magnifying-glass"></i> Consulta de Veículo
+                    <i aria-hidden="true" className="fa-solid fa-magnifying-glass"></i> Consultar placa
                   </button>
 
                 </div>
@@ -607,10 +607,10 @@ function Home() {
                             return (
                               <div
                                 key={alerta.id || index}
-                                className={`p-4 border rounded-xl flex gap-3.5 items-start ${cardBg} transition-all duration-300 hover:scale-[1.01]`}
+                                className={`home-aviso p-4 border rounded-xl flex gap-3.5 items-start ${cardBg} transition-all duration-300`}
                               >
-                                <div className={`${iconBg} p-2.5 rounded-xl border flex-shrink-0 flex items-center justify-center`}>
-                                  <i className={`fa-solid ${iconClass} text-sm`}></i>
+                                <div className={`home-aviso-icone ${iconBg} p-2.5 rounded-xl border flex-shrink-0 flex items-center justify-center`}>
+                                  <i aria-hidden="true" className={`fa-solid ${iconClass} text-sm`}></i>
                                 </div>
                                 <div className="flex-grow">
                                   <h4 className="font-bold text-xs text-slate-900 leading-snug">{alerta.rua_bairro}</h4>
