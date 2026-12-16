@@ -3,8 +3,6 @@ import uuid
 import time
 import logging
 import traceback
-from collections import defaultdict, deque
-from threading import Lock
 from flask import Flask, send_from_directory, request, g, jsonify, redirect
 from flask_cors import CORS
 from werkzeug.exceptions import HTTPException
@@ -14,26 +12,13 @@ from .config import DevelopmentConfig, ProductionConfig, TestingConfig
 from .extensions import db, jwt
 from .utils.logging_setup import setup_logging, request_id_var
 from .utils.alerts import start_alert_monitor
-
-_rate_limit_buckets = defaultdict(deque)
-_rate_limit_lock = Lock()
+from .utils.rate_limit import build_rate_limiter
 
 
 def _client_ip():
-    # Forwarded headers are untrusted unless normalized by trusted infrastructure.
+    # X-Forwarded-For só é considerado quando TRUSTED_PROXY_HOPS > 0 (ProxyFix);
+    # caso contrário, vale o IP da conexão TCP.
     return request.remote_addr or 'unknown'
-
-
-def _rate_limit_exceeded(key, limit, window_seconds):
-    now = time.monotonic()
-    with _rate_limit_lock:
-        bucket = _rate_limit_buckets[key]
-        while bucket and now - bucket[0] >= window_seconds:
-            bucket.popleft()
-        if len(bucket) >= limit:
-            return True
-        bucket.append(now)
-        return False
 
 def create_app(test_config=None):
     # 1. Initialize Structured Logging first
@@ -76,6 +61,14 @@ def create_app(test_config=None):
             if key not in {'pool_size', 'max_overflow', 'pool_timeout'}
         }
     db.init_app(app)
+    app.extensions['rate_limiter'] = build_rate_limiter(app)
+
+    proxy_hops = int(app.config.get('TRUSTED_PROXY_HOPS', 0))
+    if proxy_hops > 0:
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        # Confia apenas nos últimos N saltos do X-Forwarded-For, adicionados
+        # pelos proxies sob nosso controle (ex.: Caddy no Lightsail).
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxy_hops)
     
     jwt.init_app(app) # Inicializa o gerenciador de Tokens
     
@@ -158,11 +151,13 @@ def create_app(test_config=None):
         if request.method == 'GET' and request.path.startswith('/api/public/protocolos/'):
             rule = (30, 60)
         rate_path = '/api/public/protocolos/*' if request.path.startswith('/api/public/protocolos/') else request.path
-        if rule and _rate_limit_exceeded((_client_ip(), request.method, rate_path), *rule):
-            response = jsonify({"erro": "Muitas tentativas. Aguarde e tente novamente."})
-            response.status_code = 429
-            response.headers['Retry-After'] = str(rule[1])
-            return response
+        if rule:
+            exceeded, retry_after = app.extensions['rate_limiter'].hit((_client_ip(), request.method, rate_path), *rule)
+            if exceeded:
+                response = jsonify({"erro": "Muitas tentativas. Aguarde e tente novamente."})
+                response.status_code = 429
+                response.headers['Retry-After'] = str(retry_after)
+                return response
 
 
     @app.after_request
