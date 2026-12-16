@@ -7,6 +7,7 @@ from pathlib import Path
 import boto3
 from botocore.config import Config
 from flask import current_app
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 _SIGNATURES = {
     ".pdf": (b"%PDF-",),
@@ -113,3 +114,91 @@ def presigned_download_url(relative_path):
         Params={"Bucket": current_app.config["S3_BUCKET"], "Key": _object_key(relative_path)},
         ExpiresIn=current_app.config["S3_PRESIGNED_URL_EXPIRES"],
     )
+
+
+# ---------------------------------------------------------------------------
+# Autorização de downloads
+# ---------------------------------------------------------------------------
+# Apenas mídia publicada no portal pode ser baixada sem autorização. Todo o
+# resto (documentos de cidadãos, requerimentos, respostas e alvarás) só é
+# entregue com um token assinado e de curta duração, emitido pela API apenas
+# para quem já está autorizado a ver o registro que referencia o arquivo.
+PUBLIC_UPLOAD_PREFIXES = ("noticias/", "popup/")
+UPLOAD_URL_PREFIXES = ("/api/uploads/", "/static/uploads/")
+_DOWNLOAD_TOKEN_SALT = "smtt-upload-download-v1"
+
+
+def normalize_upload_path(relative_path):
+    """Normalize a stored relative path, rejecting traversal and empty segments."""
+    path = str(relative_path or "").replace("\\", "/").lstrip("/")
+    parts = path.split("/")
+    if not path or any(part in ("", ".", "..") for part in parts):
+        return None
+    return path
+
+
+def is_public_upload(relative_path):
+    path = normalize_upload_path(relative_path)
+    return bool(path) and path.startswith(PUBLIC_UPLOAD_PREFIXES)
+
+
+def _download_serializer():
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt=_DOWNLOAD_TOKEN_SALT)
+
+
+def create_download_token(relative_path):
+    return _download_serializer().dumps(normalize_upload_path(relative_path))
+
+
+def download_token_is_valid(relative_path, token):
+    path = normalize_upload_path(relative_path)
+    if not path or not token:
+        return False
+    try:
+        signed_path = _download_serializer().loads(
+            token, max_age=current_app.config.get("UPLOAD_DOWNLOAD_TOKEN_EXPIRES", 4 * 3600)
+        )
+    except (BadSignature, SignatureExpired):
+        return False
+    return signed_path == path
+
+
+def sign_upload_url(url):
+    """Return the URL with a download token when it points to a private upload."""
+    if not isinstance(url, str):
+        return url
+    for prefix in UPLOAD_URL_PREFIXES:
+        if url.startswith(prefix):
+            relative_path = url[len(prefix):].split("?", 1)[0]
+            path = normalize_upload_path(relative_path)
+            if not path or is_public_upload(path):
+                return url
+            return f"{prefix}{path}?token={create_download_token(path)}"
+    return url
+
+
+def sign_upload_urls(value):
+    """Recursively sign private upload URLs inside JSON-compatible data.
+
+    Returns ``(new_value, changed)``.
+    """
+    if isinstance(value, str):
+        signed = sign_upload_url(value)
+        return signed, signed != value
+    if isinstance(value, list):
+        changed = False
+        result = []
+        for item in value:
+            new_item, item_changed = sign_upload_urls(item)
+            result.append(new_item)
+            changed = changed or item_changed
+        return result, changed
+    if isinstance(value, dict):
+        changed = False
+        result = {}
+        for key, item in value.items():
+            new_item, item_changed = sign_upload_urls(item)
+            result[key] = new_item
+            changed = changed or item_changed
+        return result, changed
+    return value, False

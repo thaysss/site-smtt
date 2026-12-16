@@ -5,7 +5,7 @@ Implementado: segredos aleatórios em desenvolvimento; rejeição de chaves curt
 ## Riscos e trabalho restante
 
 - Limitador em memória por processo: requer armazenamento compartilhado e expiração de buckets para múltiplos workers. Configurar proxies confiáveis conforme a infraestrutura real; atualmente usuários atrás do proxy podem compartilhar o limite. Não confiar indiscriminadamente em headers do cliente.
-- Revisar autorização por proprietário nos downloads /api/uploads e /static/uploads; separar documentos pessoais e mídia pública. URLs difíceis de adivinhar não substituem autorização.
+- Downloads /api/uploads e /static/uploads: resolvido. Apenas `noticias/` e `popup/` são públicos; os demais documentos exigem token assinado (itsdangerous, `UPLOAD_DOWNLOAD_TOKEN_EXPIRES`, padrão 4 h) vinculado ao caminho do arquivo. Os tokens só são emitidos nas respostas JSON da API que já passaram pela autorização do endpoint (cidadão dono, cargo admin ou número de protocolo). Pendente: o bucket S3 deve continuar privado, e a consulta pública por protocolo segue tratando o número do protocolo como credencial.
 - Revisar revogação e permissões atuais de administradores e isolamento dos tipos de JWT em todas as rotas.
 - Tokens em localStorage ficam acessíveis a JavaScript. Avaliar cookies HttpOnly com CSRF e CSP.
 - Extrair validações e casos de uso dos arquivos public.py/admin.py. Nenhum módulo de billing foi identificado.

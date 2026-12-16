@@ -110,10 +110,26 @@ def create_app(test_config=None):
 
     @app.route('/api/uploads/<path:relative_path>')
     def download_upload(relative_path):
+        from .utils.uploads import download_token_is_valid, is_public_upload, normalize_upload_path, presigned_download_url
+        caminho = normalize_upload_path(relative_path)
+        if not caminho:
+            return jsonify({"erro": "Arquivo não encontrado."}), 404
+        publico = is_public_upload(caminho)
+        # Documentos privados exigem o token assinado emitido pela API para
+        # quem já tem acesso ao registro. URL difícil de adivinhar não basta.
+        if not publico and not download_token_is_valid(caminho, request.args.get('token')):
+            response = jsonify({"erro": "Link de download inválido ou expirado. Abra o documento novamente pelo portal."})
+            response.status_code = 403
+            response.headers['Cache-Control'] = 'no-store'
+            return response
         if app.config.get('STORAGE_BACKEND') != 's3':
-            return send_from_directory(os.path.join(app.static_folder, 'uploads'), relative_path)
-        from .utils.uploads import presigned_download_url
-        return redirect(presigned_download_url(relative_path), code=302)
+            response = send_from_directory(os.path.join(app.static_folder, 'uploads'), caminho)
+        else:
+            response = redirect(presigned_download_url(caminho), code=302)
+        if not publico:
+            response.headers['Cache-Control'] = 'private, no-store'
+            response.headers['Referrer-Policy'] = 'no-referrer'
+        return response
 
     @app.route('/static/uploads/<path:relative_path>')
     def download_legacy_upload(relative_path):
@@ -164,6 +180,29 @@ def create_app(test_config=None):
             response.headers['Retry-After'] = str(rule[1])
             return response
 
+
+    @app.after_request
+    def assinar_links_de_uploads(response):
+        # Toda resposta JSON da API que já passou pela autorização do endpoint
+        # recebe links assinados para os documentos privados que ela cita.
+        if (
+            not request.path.startswith('/api/')
+            or request.path.startswith('/api/uploads/')
+            or not response.is_json
+            or response.is_streamed
+            or response.status_code >= 400
+            or b'/uploads/' not in response.get_data()
+        ):
+            return response
+        from .utils.uploads import sign_upload_urls
+        dados = response.get_json(silent=True)
+        if dados is None:
+            return response
+        assinado, alterado = sign_upload_urls(dados)
+        if alterado:
+            response.set_data(app.json.dumps(assinado))
+            response.headers['Cache-Control'] = 'private, no-store'
+        return response
 
     @app.after_request
     def after_request(response):
