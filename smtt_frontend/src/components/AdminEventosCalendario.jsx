@@ -45,7 +45,7 @@ export default function AdminEventosCalendario({ eventos, onAbrir }) {
       <div className="event-calendar-navigation">
         <button type="button" onClick={() => { const today = new Date(); setMes(new Date(today.getFullYear(), today.getMonth(), 1)); setDia(chaveData(today)); }}>Hoje</button>
         <button type="button" aria-label="Mês anterior" onClick={() => mudarMes(-1)}><ChevronLeft size={18} /></button>
-        <strong aria-live="polite">{mes.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</strong>
+        <strong aria-live="polite">{(() => { const texto = mes.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return texto.charAt(0).toUpperCase() + texto.slice(1); })()}</strong>
         <button type="button" aria-label="Próximo mês" onClick={() => mudarMes(1)}><ChevronRight size={18} /></button>
       </div>
     </header>

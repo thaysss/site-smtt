@@ -3,8 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, ClipboardList,
-  FilePenLine, FileText, Gavel, LoaderCircle, RefreshCw, ShieldAlert,
-  } from 'lucide-react';
+  FilePenLine, FileText, FolderOpen, Gavel, LoaderCircle, MessagesSquare, RefreshCw, ShieldAlert, TrafficCone,
+} from 'lucide-react';
 import AdminSidebar from '../components/AdminSidebar';
 import AdminDateFilter from '../components/AdminDateFilter';
 import api from '../services/api';
@@ -30,6 +30,15 @@ const sameDay = (first, second) => first && second
   && first.getMonth() === second.getMonth()
   && first.getDate() === second.getDate();
 
+// A ouvidoria usa outros nomes de status: só sai da fila quando é respondida ou arquivada.
+const isOuvidoriaPending = (status) => !['Respondida', 'Arquivada'].includes(status);
+
+// "quinta-feira, 17 de dezembro de 2026", só com a primeira letra maiúscula.
+const formatToday = () => {
+  const text = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
 const relativeTime = (date, fallback) => {
   if (!date) return fallback || 'Data não informada';
   const minutes = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
@@ -45,7 +54,7 @@ const relativeTime = (date, fallback) => {
 function AdminDashboard() {
   const navigate = useNavigate();
   const adminNome = localStorage.getItem('adminNome') || 'Servidor';
-  const [data, setData] = useState({ infracoes: [], alvaras: [], alertas: [], recursos: [], eventos: [] });
+  const [data, setData] = useState({ infracoes: [], alvaras: [], alertas: [], recursos: [], eventos: [], ouvidoria: [] });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -63,10 +72,11 @@ function AdminDashboard() {
       ['alertas', '/admin/alertas'],
       ['recursos', '/admin/recursos'],
       ['eventos', '/admin/eventos'],
+      ['ouvidoria', '/admin/ouvidoria'],
     ].filter(([key]) => canAccessAdmin(key));
 
     const results = await Promise.allSettled(endpoints.map(([, endpoint]) => api.get(endpoint)));
-    const nextData = { infracoes: [], alvaras: [], alertas: [], recursos: [], eventos: [] };
+    const nextData = { infracoes: [], alvaras: [], alertas: [], recursos: [], eventos: [], ouvidoria: [] };
     let hasFailure = false;
 
     results.forEach((result, index) => {
@@ -110,13 +120,21 @@ function AdminDashboard() {
   const metrics = useMemo(() => {
     const today = new Date();
     return {
-      todayInfractions: filteredData.infracoes.filter((item) => sameDay(parseDateBR(item.data_hora_infracao), today)).length,
-      pendingPermits: filteredData.alvaras.filter((item) => isPending(item.status)).length,
-      activeAlerts: filteredData.alertas.filter((item) => String(item.status).toLowerCase() === 'ativo').length,
-      pendingAppeals: filteredData.recursos.filter((item) => isPending(item.resultado_julgamento)).length,
-      pendingEvents: filteredData.eventos.filter((item) => isPending(item.status)).length,
+      todayInfractions: data.infracoes.filter((item) => sameDay(parseDateBR(item.data_hora_infracao), today)).length,
     };
-  }, [filteredData]);
+  }, [data.infracoes]);
+
+  // A fila mostra tudo o que ainda espera uma resposta, sem depender do período escolhido,
+  // para nenhuma pendência antiga sumir da tela.
+  const queue = useMemo(() => [
+    { id: 'recursos', label: 'Recursos', hint: 'aguardando julgamento', icon: FolderOpen, count: data.recursos.filter((item) => isPending(item.resultado_julgamento)).length, open: () => openPanel('recursos') },
+    { id: 'eventos', label: 'Eventos', hint: 'aguardando análise', icon: CalendarClock, count: data.eventos.filter((item) => isPending(item.status)).length, open: () => openPanel('eventos') },
+    { id: 'alvaras', label: 'Alvarás', hint: 'aguardando análise', icon: FileText, count: data.alvaras.filter((item) => isPending(item.status)).length, open: () => openPanel('alvaras') },
+    { id: 'ouvidoria', label: 'Ouvidoria', hint: 'sem resposta', icon: MessagesSquare, count: data.ouvidoria.filter((item) => isOuvidoriaPending(item.status)).length, open: () => openPanel('ouvidoria') },
+    { id: 'alertas', label: 'Interdições', hint: 'ativas agora', icon: TrafficCone, count: data.alertas.filter((item) => String(item.status).toLowerCase() === 'ativo').length, open: () => navigate('/admin/alertas'), informative: true },
+  ].filter((item) => canAccessAdmin(item.id)), [data, navigate, openPanel]);
+
+  const totalPending = queue.filter((item) => !item.informative).reduce((sum, item) => sum + item.count, 0);
 
   const weeklyData = useMemo(() => {
     const formatter = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' });
@@ -181,8 +199,7 @@ function AdminDashboard() {
       <main className="dashboard-main flex-1 overflow-y-auto">
         <div className="dashboard-topbar">
           <div>
-            
-            <strong>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' }).format(new Date())}</strong>
+            <strong>{formatToday()}</strong>
           </div>
           <button type="button" onClick={() => loadDashboard(true)} disabled={refreshing}>
             <RefreshCw size={17} className={refreshing ? 'animate-spin' : ''} />
@@ -197,15 +214,13 @@ function AdminDashboard() {
               <h1>Bem-vindo(a), {adminNome.split(' ')[0]}</h1>
               <span>Acompanhe os serviços e as atividades da SMTT Propriá.</span>
             </div>
+            {canAccessAdmin('lancar-infracao') && (
+              <button type="button" className="dashboard-new-ait" onClick={() => navigate('/admin/infracoes')}>
+                <FilePenLine size={19} />
+                Novo Auto de Infração
+              </button>
+            )}
           </header>
-
-          <AdminDateFilter
-            mode={periodMode}
-            value={periodValue}
-            onModeChange={(mode) => { setPeriodMode(mode); setPeriodValue(''); }}
-            onValueChange={setPeriodValue}
-            onClear={() => { setPeriodMode('all'); setPeriodValue(''); }}
-          />
 
           {loadError && (
             <div className="dashboard-warning" role="status">
@@ -218,20 +233,42 @@ function AdminDashboard() {
             <div className="dashboard-loading"><LoaderCircle className="animate-spin" /> Carregando indicadores...</div>
           ) : (
             <>
-              <section className="dashboard-overview" aria-label="Indicadores principais">
-                <button type="button" className="dashboard-primary-action" onClick={() => navigate('/admin/infracoes')}>
-                  <span><FilePenLine size={25} /></span>
-                  <strong>Novo Auto de Infração</strong>
-                  <small>Registrar nova ocorrência no sistema.</small>
-                  <ArrowRight size={19} className="dashboard-action-arrow" />
-                </button>
+              {queue.length > 0 && (
+                <section className="dashboard-queue" aria-labelledby="dashboard-queue-title">
+                  <div className="dashboard-queue-heading">
+                    <div>
+                      <p>Fila de trabalho</p>
+                      <h2 id="dashboard-queue-title">O que está esperando a equipe</h2>
+                    </div>
+                    <span className={totalPending ? 'has-pending' : ''}>
+                      {totalPending ? `${totalPending} ${totalPending === 1 ? 'pendência' : 'pendências'}` : 'Tudo em dia'}
+                    </span>
+                  </div>
+                  <div className="dashboard-queue-grid">
+                    {queue.map((item) => {
+                      const Icon = item.icon;
+                      const waiting = item.count > 0;
+                      return (
+                        <button type="button" key={item.id} onClick={item.open} className={`dashboard-queue-item ${waiting ? 'is-waiting' : 'is-clear'} ${item.informative ? 'is-informative' : ''}`}>
+                          <span className="dashboard-queue-icon" aria-hidden="true"><Icon size={20} /></span>
+                          <strong>{item.count}</strong>
+                          <span className="dashboard-queue-label">{item.label}</span>
+                          <small>{waiting ? item.hint : item.informative ? 'nenhuma ativa' : 'tudo em dia'}</small>
+                          <ArrowRight size={16} className="dashboard-queue-arrow" aria-hidden="true" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
 
-                <AdminCountBadge icon={Gavel} label="Infrações hoje" value={metrics.todayInfractions} tone="blue" description={`${filteredData.infracoes.length} registros no período`} onClick={() => openPanel('infracoes')} />
-
-                <AdminCountBadge icon={FileText} label="Alvarás pendentes" value={metrics.pendingPermits} tone="amber" description={'Aguardando análise'} onClick={() => openPanel('alvaras')} />
-
-                <AdminCountBadge icon={AlertTriangle} label="Alertas de interdição" value={metrics.activeAlerts} tone="red" description={metrics.activeAlerts === 1 ? 'Via com alerta ativo' : 'Vias com alerta ativo'} onClick={() => navigate('/admin/alertas')} />
-              </section>
+              <AdminDateFilter
+                mode={periodMode}
+                value={periodValue}
+                onModeChange={(mode) => { setPeriodMode(mode); setPeriodValue(''); }}
+                onValueChange={setPeriodValue}
+                onClear={() => { setPeriodMode('all'); setPeriodValue(''); }}
+              />
 
               <section className="dashboard-details">
                 <article className="dashboard-activity-card">
@@ -267,25 +304,13 @@ function AdminDashboard() {
                 </article>
 
                 <aside className="dashboard-side-column">
-                  <article className="dashboard-pending-card">
-                    <div>
-                      <p>Fila de trabalho</p>
-                      <h2>Pendências operacionais</h2>
-                    </div>
-                    <button type="button" onClick={() => openPanel('recursos')}>
-                      <span><Gavel size={18} /> Recursos</span><strong>{metrics.pendingAppeals}</strong>
-                    </button>
-                    <button type="button" onClick={() => openPanel('eventos')}>
-                      <span><CalendarClock size={18} /> Eventos</span><strong>{metrics.pendingEvents}</strong>
-                    </button>
-                    <button type="button" onClick={() => openPanel('alvaras')}>
-                      <span><FileText size={18} /> Alvarás</span><strong>{metrics.pendingPermits}</strong>
-                    </button>
-                  </article>
+                  {canAccessAdmin('infracoes') && (
+                    <AdminCountBadge icon={Gavel} label="Infrações lançadas hoje" value={metrics.todayInfractions} tone="blue" description={`${filteredData.infracoes.length} no período selecionado`} onClick={() => openPanel('infracoes')} />
+                  )}
 
                   <article className="dashboard-chart-card">
                     <div className="dashboard-section-heading">
-                      <div><p>Últimos 7 dias</p><h2>Ocorrências semanais</h2></div>
+                      <div><p>Últimos 7 dias</p><h2>Infrações por dia</h2></div>
                     </div>
                     <div className="dashboard-bar-chart" aria-label="Gráfico de infrações registradas nos últimos sete dias">
                       {weeklyData.map((day) => (
