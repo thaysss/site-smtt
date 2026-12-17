@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { Search, FileText, CheckCircle, XCircle, Clock } from 'lucide-react';
+import '../styles/servicos.css';
 
 const apiBaseUrl = api.defaults.baseURL?.replace(/\/api\/?$/, '') || '';
 const montarUrlArquivo = (caminho) => {
@@ -32,7 +33,7 @@ function ConsultaProtocolo() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 font-sans text-gray-800 flex flex-col selection:bg-primary-600 selection:text-white">
+    <div className="smtt-servico min-h-screen bg-gray-50 font-sans text-gray-800 flex flex-col selection:bg-primary-600 selection:text-white">
 
       {/* Header */}
       <header className="bg-white shadow-md py-4 px-6 sticky top-0 z-50 no-print">
@@ -53,7 +54,7 @@ function ConsultaProtocolo() {
         <div className="bg-white p-8 md:p-10 rounded-2xl shadow-md border border-gray-100">
 
           <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-blue-50 text-primary-600 rounded-full flex items-center justify-center mx-auto mb-4 animate-bounce">
+            <div className="smtt-servico-icone w-16 h-16 flex items-center justify-center mx-auto mb-4">
               <FileText className="w-8 h-8" />
             </div>
             <h2 className="text-3xl font-bold text-gray-900 mb-2">Consulta de Processo</h2>

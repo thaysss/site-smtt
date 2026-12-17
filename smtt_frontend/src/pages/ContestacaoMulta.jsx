@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import formularioPDF from '../assets/Requerimentos.pdf';
+import '../styles/servicos.css';
 
 function ContestacaoMulta() {
   const navigate = useNavigate();
@@ -163,7 +164,7 @@ function ContestacaoMulta() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
+    <div className="smtt-servico min-h-screen bg-gray-50 flex flex-col font-sans">
       {/* Header */}
       <header className="bg-white shadow-md py-4 px-6 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto flex justify-between items-center">

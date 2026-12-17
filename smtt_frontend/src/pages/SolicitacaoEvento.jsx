@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import '../styles/servicos.css';
 
 function SolicitacaoEvento() {
   const navigate = useNavigate();
@@ -75,7 +76,7 @@ function SolicitacaoEvento() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
+    <div className="smtt-servico min-h-screen bg-gray-50 flex flex-col font-sans">
 
       {/* Header */}
       <header className="bg-white shadow-md py-4 px-6 sticky top-0 z-50">
