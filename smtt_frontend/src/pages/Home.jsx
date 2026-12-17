@@ -20,6 +20,7 @@ function Home() {
   const modalRef = useRef(null);
 
   const [activeHeroTab, setActiveHeroTab] = useState('avisos'); // 'placa' ou 'avisos'
+  const [mostrarTodosAvisos, setMostrarTodosAvisos] = useState(false);
 
   // Estados de Dados (Busca, Alertas e Notícias)
   const [alertas, setAlertas] = useState([]);
@@ -449,187 +450,86 @@ function Home() {
               </div>
             </div>
 
-            {/* Quick Info Card: Dynamic Content with Tabs (Consulta de Placa / Avisos Importantes) */}
-            <div className="home-consulta home-consulta--obra lg:w-1/2 w-full max-w-md mx-auto z-20">
-              <div className="bg-white/95 rounded-2xl shadow-xl overflow-hidden text-slate-800 border border-slate-200/85 relative animate-fadeInUp flex flex-col backdrop-blur-md">
-                {/* Custom Glass Header with Tabs */}
-                <div className="bg-slate-50 border-b border-slate-100 flex" role="tablist" aria-label="Informações rápidas">
-
-                  <button
-                    onClick={() => setActiveHeroTab('avisos')}
-                    role="tab" aria-selected={activeHeroTab === 'avisos'} aria-controls="painel-avisos" id="tab-avisos"
-                    className={`flex-1 py-4 px-3 text-xs md:text-sm font-bold flex items-center justify-center gap-2 border-b-2 transition-all duration-300 relative ${activeHeroTab === 'avisos'
-                      ? 'border-primary-600 text-primary-600 bg-white'
-                      : 'border-transparent text-slate-400 hover:text-slate-600 hover:bg-slate-50'
-                      }`}
-                  >
-                    <i aria-hidden="true" className="fa-solid fa-triangle-exclamation"></i> Avisos de trânsito
-                    {alertas.length > 0 && (
-                      <span className="home-consulta-contador">
-                        {alertas.length}
+            {/* Cartão único: avisos de trânsito e consulta de placa, sem abas */}
+            <div className="home-transito lg:w-1/2 w-full max-w-md mx-auto z-20">
+              <div className="home-transito-card animate-fadeInUp">
+                <section className="home-transito-avisos" aria-labelledby="titulo-avisos">
+                  <div className="home-transito-cabecalho">
+                    <h3 id="titulo-avisos"><span aria-hidden="true">›››</span> Trânsito em Propriá agora</h3>
+                    {!carregandoAlertas && !erroAlertas && (
+                      <span className="home-transito-status">
+                        {alertas.length === 0 ? 'Sem ocorrências' : `${alertas.length} ${alertas.length === 1 ? 'aviso' : 'avisos'}`}
                       </span>
                     )}
-                  </button>
-                  <button
-                    onClick={() => setActiveHeroTab('placa')}
-                    role="tab" aria-selected={activeHeroTab === 'placa'} aria-controls="painel-placa" id="tab-placa"
-                    className={`flex-1 py-4 px-3 text-xs md:text-sm font-bold flex items-center justify-center gap-2 border-b-2 transition-all duration-300 ${activeHeroTab === 'placa'
-                      ? 'border-primary-600 text-primary-600 bg-white'
-                      : 'border-transparent text-slate-400 hover:text-slate-600 hover:bg-slate-50'
-                      }`}
-                  >
-                    <i aria-hidden="true" className="fa-solid fa-magnifying-glass"></i> Consultar placa
-                  </button>
-
-                </div>
-
-                {/* Tab Contents */}
-                <div className="p-6 flex-grow">
-                  {activeHeroTab === 'placa' ? (
-                    <div id="painel-placa" role="tabpanel" aria-labelledby="tab-placa" className="animate-fadeIn">
-                      <p className="text-xs text-slate-500 mb-6 text-center leading-relaxed">
-                        Consulte infrações ou pendências registradas para o seu veículo na base da SMTT Propriá.
-                      </p>
-
-                      <form onSubmit={(e) => { e.preventDefault(); handleBuscarPlaca(e); }} className="flex flex-col items-center">
-                        {/* Desenho Interativo da Placa Mercosul */}
-                        <div className="w-full max-w-[300px] mx-auto mb-6 p-1 bg-slate-900 rounded-xl shadow-lg border border-slate-200">
-                          <div className="relative bg-white rounded-lg border-[3px] border-slate-900 overflow-hidden flex flex-col items-center">
-                            {/* Faixa Azul Mercosul */}
-                            <div className="w-full bg-[#003399] px-3 py-1 flex justify-between items-center text-white select-none">
-                              <span className="text-[7px] font-extrabold tracking-tighter opacity-80">MERCOSUL</span>
-                              <span className="font-jakarta font-black text-[9px] tracking-[0.2em] text-white">BRASIL</span>
-                              <div className="w-5 h-3 bg-green-600 relative overflow-hidden flex items-center justify-center rounded-[1px] border border-green-700 scale-75">
-                                <div className="w-2.5 h-2.5 bg-yellow-400 rotate-45 flex items-center justify-center">
-                                  <div className="w-1.5 h-1.5 bg-blue-800 rounded-full"></div>
-                                </div>
-                              </div>
-                            </div>
-                            {/* Campo de Entrada da Placa */}
-                            <div className="w-full bg-white px-2 py-2.5 flex items-center justify-center relative">
-                              <input
-                                type="text"
-                                maxLength="7"
-                                placeholder="ABC1D23" aria-label="Placa do veículo"
-                                value={placaBusca}
-                                onChange={(e) => setPlacaBusca(e.target.value.toUpperCase())}
-                                className="w-full text-center text-3xl font-mono font-black tracking-[0.15em] text-slate-900 border-none outline-none focus:ring-0 focus:outline-none placeholder-slate-200 uppercase py-0.5"
-                                required
-                              />
-                            </div>
-                            {/* Detalhes de Rodapé da Placa */}
-                            <div className="w-full bg-slate-50 border-t border-slate-100 py-1 px-3 flex justify-between items-center text-[8px] text-slate-400 font-bold select-none tracking-wider">
-                              <span>SMTT PROPRIÁ</span>
-                              <span>SE</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <button
-                          type="submit"
-                          disabled={buscando}
-                          className="w-full bg-secondary-500 hover:bg-secondary-600 text-primary-950 font-bold py-3 px-4 rounded-xl transition-all shadow-md flex items-center justify-center gap-2.5 text-sm hover:shadow-secondary-500/10 active:scale-[0.98]"
-                        >
-                          {buscando ? (
-                            <>
-                              <i className="fa-solid fa-circle-notch fa-spin"></i> Consultando...
-                            </>
-                          ) : (
-                            <>
-                              <i className="fa-solid fa-search"></i> Consultar Placa
-                            </>
-                          )}
-                        </button>
-                      </form>
-
-                      {resultadoBusca && (
-                        <div className={`mt-5 p-4 rounded-xl border ${resultadoBusca.tem_multas ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'} animate-fadeInUp`}>
-                          <div className="flex items-start gap-3">
-                            <div className={`p-2 rounded-lg border flex-shrink-0 ${resultadoBusca.tem_multas ? 'bg-amber-100 border-amber-200 text-amber-700' : 'bg-emerald-100 border-emerald-200 text-emerald-700'}`}>
-                              <i className={`fa-solid ${resultadoBusca.tem_multas ? 'fa-triangle-exclamation' : 'fa-circle-check'} text-sm`}></i>
-                            </div>
-                            <div className="flex-grow text-left">
-                              <h4 className="font-extrabold text-xs text-slate-900">
-                                {resultadoBusca.tem_multas ? 'Registro de Infrações' : 'Situação Regular (Nada Consta)'}
-                              </h4>
-                              <p className="text-[11px] mt-1.5 text-slate-600 leading-normal font-medium">{resultadoBusca.mensagem}</p>
-                              {resultadoBusca.tem_multas && (
-                                <button
-                                  onClick={() => navigate('/login')}
-                                  className="mt-3.5 bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md transition-colors flex items-center justify-center gap-1.5 w-full"
-                                >
-                                  <i className="fa-solid fa-right-to-bracket text-[10px]"></i> Acessar Painel do Cidadão
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                  </div>
+                  {erroAlertas ? (
+                    <p className="home-transito-vazio" role="alert">
+                      Não foi possível carregar os avisos.{' '}
+                      <button type="button" onClick={carregarDados}>Tentar novamente</button>
+                    </p>
+                  ) : carregandoAlertas ? (
+                    <p className="home-transito-vazio" role="status">Carregando avisos…</p>
+                  ) : alertas.length === 0 ? (
+                    <p className="home-transito-vazio">Nenhuma obra, desvio ou interdição publicada no momento.</p>
                   ) : (
-                    <div id="painel-avisos" role="tabpanel" aria-labelledby="tab-avisos" className="animate-fadeIn">
-                      {erroAlertas ? (
-                        <div className="text-center py-8 text-slate-600" role="alert">
-                          <i className="fa-solid fa-triangle-exclamation text-2xl text-amber-500 mb-3"></i>
-                          <p className="font-bold text-sm">Não foi possível carregar os alertas.</p>
-                          <button type="button" onClick={carregarDados} className="mt-3 text-xs font-bold text-primary-600 hover:underline">Tentar novamente</button>
-                        </div>
-                      ) : carregandoAlertas ? (
-                        <div className="text-center py-8 text-slate-500" role="status">Carregando alertas…</div>
-                      ) : alertas.length === 0 ? (
-                        <div className="text-center py-8 text-slate-500">
-                          <div className="w-14 h-14 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
-                            <i className="fa-solid fa-circle-check text-2xl animate-pulse"></i>
-                          </div>
-                          <p className="font-bold text-slate-800 text-sm">Trânsito fluindo normalmente</p>
-                          <p className="text-xs text-slate-500 mt-2 max-w-[240px] mx-auto leading-relaxed">Não há alertas de obras, desvios ou interdições de trânsito em Propriá no momento.</p>
-                        </div>
-                      ) : (
-                        <div className="space-y-3.5 max-h-[290px] overflow-y-auto pr-1 scrollbar-thin">
-                          {alertas.map((alerta, index) => {
-                            const descLow = (alerta.descricao || '').toLowerCase();
-                            const ruaLow = (alerta.rua_bairro || '').toLowerCase();
-
-                            let cardBg = 'bg-red-50 border-red-200 text-red-900';
-                            let iconBg = 'bg-red-100 text-red-600 border-red-200';
-                            let iconClass = 'fa-road-barrier';
-
-                            if (descLow.includes('acidente') || descLow.includes('perigo') || descLow.includes('colisão') || ruaLow.includes('perigo')) {
-                              cardBg = 'bg-amber-50 border-amber-200 text-amber-900';
-                              iconBg = 'bg-amber-100 text-amber-600 border-amber-200';
-                              iconClass = 'fa-triangle-exclamation';
-                            } else if (descLow.includes('evento') || descLow.includes('festa') || descLow.includes('desvio') || descLow.includes('procissão')) {
-                              cardBg = 'bg-blue-50 border-blue-200 text-blue-900';
-                              iconBg = 'bg-blue-100 text-blue-600 border-blue-200';
-                              iconClass = 'fa-route';
-                            }
-
-                            return (
-                              <div
-                                key={alerta.id || index}
-                                className={`home-aviso p-4 border rounded-xl flex gap-3.5 items-start ${cardBg} transition-all duration-300`}
-                              >
-                                <div className={`home-aviso-icone ${iconBg} p-2.5 rounded-xl border flex-shrink-0 flex items-center justify-center`}>
-                                  <i aria-hidden="true" className={`fa-solid ${iconClass} text-sm`}></i>
-                                </div>
-                                <div className="flex-grow">
-                                  <h4 className="font-bold text-xs text-slate-900 leading-snug">{alerta.rua_bairro}</h4>
-                                  <p className="text-[11px] text-slate-600 mt-1.5 leading-relaxed">{alerta.descricao}</p>
-                                  {alerta.interdicao_inicio && alerta.interdicao_fim && <p className="text-[11px] text-slate-700 mt-2 font-semibold">Interdição: {alerta.interdicao_inicio} até {alerta.interdicao_fim} (horário de Brasília)</p>}
-                                  {alerta.data_inicio && (
-                                    <span className="text-[9px] text-slate-500 font-bold block mt-2.5 uppercase tracking-wide">
-                                      <i className="fa-regular fa-clock mr-1"></i> Publicado em: {alerta.data_inicio}h
-                                    </span>
-                                  )}
-                                </div>
+                    <>
+                      <ul className="home-transito-lista">
+                        {(mostrarTodosAvisos ? alertas : alertas.slice(0, 2)).map((alerta, index) => {
+                          const texto = `${alerta.descricao || ''} ${alerta.rua_bairro || ''}`.toLowerCase();
+                          const tipo = /acidente|perigo|colis/.test(texto) ? ['Atenção', 'fa-triangle-exclamation']
+                            : /evento|festa|prociss/.test(texto) ? ['Evento', 'fa-calendar-day']
+                            : /desvio/.test(texto) ? ['Desvio', 'fa-route']
+                            : ['Obra', 'fa-road-barrier'];
+                          return (
+                            <li key={alerta.id || index}>
+                              <span className="home-transito-icone" aria-hidden="true"><i className={`fa-solid ${tipo[1]}`} /></span>
+                              <div>
+                                <p className="home-transito-rua"><span className="home-transito-tipo">{tipo[0]}</span>{alerta.rua_bairro}</p>
+                                <p className="home-transito-descricao">{alerta.descricao}</p>
+                                {alerta.interdicao_inicio && alerta.interdicao_fim && (
+                                  <p className="home-transito-quando">Interdição: {alerta.interdicao_inicio} até {alerta.interdicao_fim}</p>
+                                )}
                               </div>
-                            );
-                          })}
-                        </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      {alertas.length > 2 && (
+                        <button type="button" className="home-transito-mais" aria-expanded={mostrarTodosAvisos} onClick={() => setMostrarTodosAvisos((v) => !v)}>
+                          {mostrarTodosAvisos ? 'Mostrar menos' : `Ver todos os ${alertas.length} avisos`}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </section>
+
+                <section className="home-transito-placa" aria-labelledby="titulo-placa">
+                  <h3 id="titulo-placa">Consultar placa</h3>
+                  <p>Veja se há infrações registradas na SMTT para o seu veículo.</p>
+                  <form onSubmit={handleBuscarPlaca} className="home-transito-form">
+                    <label className="home-transito-plaqueta">
+                      <span className="home-transito-plaqueta-faixa" aria-hidden="true">BRASIL</span>
+                      <span className="sr-only">Placa do veículo</span>
+                      <input
+                        type="text" maxLength="7" placeholder="ABC1D23" required
+                        value={placaBusca}
+                        onChange={(e) => setPlacaBusca(e.target.value.toUpperCase().replace(/[-\s]/g, ''))}
+                      />
+                    </label>
+                    <button type="submit" disabled={buscando}>
+                      {buscando ? 'Consultando…' : 'Consultar'}
+                    </button>
+                  </form>
+                  {resultadoBusca && (
+                    <div role="status" className={`home-transito-resultado ${resultadoBusca.tem_multas ? 'is-alerta' : 'is-ok'}`}>
+                      <strong>{resultadoBusca.tem_multas ? 'Há infrações registradas' : 'Nenhuma infração encontrada'}</strong>
+                      <span>{resultadoBusca.mensagem}</span>
+                      {resultadoBusca.tem_multas && (
+                        <button type="button" onClick={() => navigate('/login')}>Acessar o Painel do Cidadão</button>
                       )}
                     </div>
                   )}
-                </div>
+                </section>
               </div>
             </div>
           </div>
