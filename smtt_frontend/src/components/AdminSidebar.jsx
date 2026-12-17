@@ -1,28 +1,34 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  BellRing, CalendarDays, ChevronLeft, ChevronRight,
-  FilePenLine, FolderOpen, IdCard, ListChecks, LogOut, Menu, Newspaper,
-  Search, X, LayoutDashboard, UserPlus, MessagesSquare,
+  AppWindow, CalendarDays, ChevronLeft, ChevronRight, Database,
+  FilePenLine, FolderOpen, History, IdCard, ListChecks, LogOut, Menu, Newspaper,
+  Search, TrafficCone, X, LayoutDashboard, UserPlus, MessagesSquare,
 } from 'lucide-react';
 import { canAccessAdmin, getAdminPerfil } from '../utils/adminPermissions';
 
 const menuItems = [
-  
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, isTab: false },
-  { id: 'lancar-infracao', label: 'Lançar AIT', icon: FilePenLine, isTab: false },
-  { id: 'recursos', label: 'Recursos', icon: FolderOpen, isTab: true },
-  { id: 'eventos', label: 'Eventos', icon: CalendarDays, isTab: true },
-  { id: 'alvaras', label: 'Alvarás', icon: IdCard, isTab: true },
-  { id: 'ouvidoria', label: 'Ouvidoria', icon: MessagesSquare, isTab: true },
-  { id: 'infracoes', label: 'Infrações lançadas', icon: ListChecks, isTab: true },
-  { id: 'popup-inicio', label: 'Popup da página inicial', icon: BellRing, isTab: true },
-  { id: 'noticias', label: 'Notícias', icon: Newspaper, isTab: true },
-  
-  { id: 'alertas', label: 'Avisos de interdição', icon: BellRing, isTab: false },
-  { id: 'usuarios', label: 'Servidores', icon: UserPlus, isTab: false },
-  { id: 'logs', label: 'Logs de atividades', icon: ListChecks, isTab: false },
-  { id: 'registros', label: 'Editar e excluir', icon: FilePenLine, isTab: true },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, isTab: false, group: 'inicio' },
+  { id: 'recursos', label: 'Recursos', icon: FolderOpen, isTab: true, group: 'atendimento' },
+  { id: 'eventos', label: 'Eventos', icon: CalendarDays, isTab: true, group: 'atendimento' },
+  { id: 'alvaras', label: 'Alvarás', icon: IdCard, isTab: true, group: 'atendimento' },
+  { id: 'ouvidoria', label: 'Ouvidoria', icon: MessagesSquare, isTab: true, group: 'atendimento' },
+  { id: 'lancar-infracao', label: 'Lançar AIT', icon: FilePenLine, isTab: false, group: 'fiscalizacao' },
+  { id: 'infracoes', label: 'Infrações lançadas', icon: ListChecks, isTab: true, group: 'fiscalizacao' },
+  { id: 'alertas', label: 'Avisos de interdição', icon: TrafficCone, isTab: false, group: 'fiscalizacao' },
+  { id: 'noticias', label: 'Notícias', icon: Newspaper, isTab: true, group: 'site' },
+  { id: 'popup-inicio', label: 'Popup da página inicial', icon: AppWindow, isTab: true, group: 'site' },
+  { id: 'usuarios', label: 'Servidores', icon: UserPlus, isTab: false, group: 'administracao' },
+  { id: 'logs', label: 'Logs de atividades', icon: History, isTab: false, group: 'administracao' },
+  { id: 'registros', label: 'Editar e excluir', icon: Database, isTab: true, group: 'administracao' },
+];
+
+const menuGroups = [
+  { id: 'inicio', label: '' },
+  { id: 'atendimento', label: 'Atendimento ao cidadão' },
+  { id: 'fiscalizacao', label: 'Fiscalização' },
+  { id: 'site', label: 'Site' },
+  { id: 'administracao', label: 'Administração' },
 ];
 
 function AdminSidebar({ activeItem, onTabChange }) {
@@ -132,31 +138,38 @@ function AdminSidebar({ activeItem, onTabChange }) {
         </div>
 
         <nav className="admin-menu" aria-label="Navegação administrativa">
-          <span className="admin-menu-label admin-sidebar-copy">Gestão e operações</span>
-          {filteredItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeItem === item.id;
+          {menuGroups.map((group) => {
+            const items = filteredItems.filter((item) => item.group === group.id);
+            if (items.length === 0) return null;
             return (
-              <button type="button" key={item.id} onClick={() => handleItemClick(item)} className={isActive ? 'is-active' : ''} aria-current={isActive ? 'page' : undefined} title={isCollapsed ? item.label : undefined}>
-                <Icon size={20} />
-                <span className="admin-sidebar-copy">{item.label}</span>
-              </button>
+              <div key={group.id} className="admin-menu-group" role="group" aria-label={group.label || 'Início'}>
+                {group.label && <span className="admin-menu-label admin-sidebar-copy">{group.label}</span>}
+                {items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeItem === item.id;
+                  return (
+                    <button type="button" key={item.id} onClick={() => handleItemClick(item)} className={isActive ? 'is-active' : ''} aria-current={isActive ? 'page' : undefined} title={isCollapsed ? item.label : undefined}>
+                      <Icon size={19} />
+                      <span className="admin-sidebar-copy">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
+          {filteredItems.length === 0 && <span className="admin-menu-empty admin-sidebar-copy">Nenhum item encontrado.</span>}
         </nav>
 
-          <div className="admin-user-card">
-          <span className="admin-avatar">{adminNome.substring(0, 2).toUpperCase()}</span>
-          <div className="admin-sidebar-copy">
-            <strong title={adminNome}>{adminNome}</strong>
-            {adminCargo && <small>{adminCargo}</small>}
-          </div>
-        </div>
-
         <div className="admin-sidebar-footer">
-          <button type="button" onClick={handleLogout} title="Encerrar sessão">
-            <LogOut size={19} />
-            <span className="admin-sidebar-copy">Encerrar sessão</span>
+          <div className="admin-user-card">
+            <span className="admin-avatar" aria-hidden="true">{adminNome.substring(0, 2).toUpperCase()}</span>
+            <div className="admin-sidebar-copy">
+              <strong title={adminNome}>{adminNome}</strong>
+              {adminCargo && <small>{adminCargo}</small>}
+            </div>
+          </div>
+          <button type="button" className="admin-logout" onClick={handleLogout} title="Encerrar sessão" aria-label="Encerrar sessão">
+            <LogOut size={18} />
           </button>
         </div>
       </aside>
